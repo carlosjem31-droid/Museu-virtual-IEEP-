@@ -1,0 +1,6 @@
+{
+  "name": "Museu Digital IEEP",
+  "description": "Plataforma digital comemorativa de 155 anos do Instituto de Educação do Estado do Pará, apresentando exposições, acervo histórico, visitas virtuais e painel administrativo.",
+  "requestFramePermissions": ["gyroscope", "accelerometer", "vr"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

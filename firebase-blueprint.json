@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "Artifact": {
+      "title": "Artifact",
+      "description": "Uma relíquia ou arquivo histórico do acervo digital do IEEP",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador único do artefato"
+        },
+        "code": {
+          "type": "string",
+          "description": "Código de catalogação, ex: Doc-0021-IEEP"
+        },
+        "title": {
+          "type": "string",
+          "description": "Título descritivo do artefato"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Documento", "Objeto", "Vídeo", "Foto", "Mobiliário", "Laboratório", "Espaço Físico", "Formatura"],
+          "description": "Tipo físico ou digital do item"
+        },
+        "typeLabel": {
+          "type": "string",
+          "description": "Rótulo amigável para exibição do tipo"
+        },
+        "year": {
+          "type": "integer",
+          "description": "Ano aproximado ou exato de criação ou registro"
+        },
+        "decade": {
+          "type": "string",
+          "description": "Década histórica vinculada, ex: 1860-1900"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["fotos", "videos", "documentos"],
+          "description": "Categoria principal do catálogo"
+        },
+        "themes": {
+          "type": "array",
+          "description": "Lista de temas, como Arquitetura, Eventos, Professores"
+        },
+        "image": {
+          "type": "string",
+          "description": "URL da imagem, fotografia ou miniatura digital"
+        },
+        "description": {
+          "type": "string",
+          "description": "Histórico contextual do item"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Digitalizado", "Em Restauro", "Publicado", "Pendente"],
+          "description": "Status de processamento arquivístico"
+        },
+        "registrationDate": {
+          "type": "string",
+          "description": "Data de registro do item no sistema formato DD/MM/AAAA"
+        },
+        "students": {
+          "type": "string",
+          "description": "Lista de estudantes envolvidos ou vinculados"
+        }
+      },
+      "required": ["id", "code", "title", "type", "typeLabel", "year", "decade", "category", "image", "description", "status", "registrationDate"]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Depoimento de ex-aluno ou ex-professor sobre sua vivência no IEEP",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador único do depoimento"
+        },
+        "author": {
+          "type": "string",
+          "description": "Nome completo do autor"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Contextualização de vínculo, ex: Turma de 1974"
+        },
+        "quote": {
+          "type": "string",
+          "description": "Frase ou relato compartilhado"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Situação de moderação administrativa"
+        },
+        "date": {
+          "type": "string",
+          "description": "Data de envio do depoimento"
+        }
+       },
+      "required": ["id", "author", "tag", "quote", "status", "date"]
+    },
+    "UserAccess": {
+      "title": "UserAccess",
+      "description": "Configurações de controle de acesso de usuário do painel administrativo",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador do usuário"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nome do usuário"
+        },
+        "email": {
+          "type": "string",
+          "description": "E-mail do usuário"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Curador-Chefe", "Assistente de Acervo", "Moderador de Vozes", "Leitor Convidado"],
+          "description": "Função atribuída de curadoria"
+        },
+        "permissions": {
+          "type": "array",
+          "description": "Permissões granulares concedidas"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Ativo", "Suspenso"],
+          "description": "Estado do login no painel"
+        },
+        "lastAccess": {
+          "type": "string",
+          "description": "Registro do último acesso do usuário"
+        }
+      },
+      "required": ["id", "name", "email", "role", "permissions", "status", "lastAccess"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Configurações institucionais da página inicial do museu",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador da configuração"
+        },
+        "directorTitle": {
+          "type": "string",
+          "description": "Título/Cargo institucional na gestão ativa"
+        },
+        "directorBio": {
+          "type": "string",
+          "description": "Biografia e tese de atuação descritiva"
+        }
+      },
+      "required": ["id", "directorTitle", "directorBio"]
+    },
+    "CuratorEmail": {
+      "title": "CuratorEmail",
+      "description": "Índice de e-mails de curadores indexado pelo e-mail em minúsculas para validação em regras de segurança do Firestore",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "E-mail do curador em minúsculas (igual ao ID do documento)"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Curador-Chefe", "Assistente de Acervo", "Moderador de Vozes", "Leitor Convidado"],
+          "description": "Função atribuída de curadoria"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Ativo", "Suspenso"],
+          "description": "Estado de autorização do curador"
+        }
+      },
+      "required": ["email", "role", "status"]
+    }
+  },
+  "firestore": {
+    "/artifacts": {
+      "schema": "Artifact",
+      "description": "Coleção global de artefatos históricos do acervo digitalizado"
+    },
+    "/testimonials": {
+      "schema": "Testimonial",
+      "description": "Coleção de depoimentos e memórias afetivas da comunidade IEEP"
+    },
+    "/user_access": {
+      "schema": "UserAccess",
+      "description": "Controle de permissões e perfis de curadores do sistema"
+    },
+    "/curator_emails": {
+      "schema": "CuratorEmail",
+      "description": "Índice de autorização de curadores por e-mail verificado"
+    },
+    "/settings": {
+      "schema": "Settings",
+      "description": "Configurações e conteúdos institucionais dinâmicos"
+    }
+  }
+}

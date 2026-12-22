@@ -1,0 +1,175 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (default deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Identity & Role Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+          && request.auth.token.email is string
+          && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+          && request.auth.token.email.lower() == 'joana.sousa.ieep@gmail.com';
+    }
+
+    function hasCuratorRecord() {
+      return exists(/databases/$(database)/documents/curator_emails/$(request.auth.token.email.lower()));
+    }
+
+    function curatorRecord() {
+      return get(/databases/$(database)/documents/curator_emails/$(request.auth.token.email.lower())).data;
+    }
+
+    function isActiveCurator() {
+      return isBootstrappedAdmin()
+          || (isVerifiedUser() && hasCuratorRecord() && curatorRecord().status == 'Ativo');
+    }
+
+    function isChiefCurator() {
+      return isBootstrappedAdmin()
+          || (isVerifiedUser() && hasCuratorRecord() && curatorRecord().status == 'Ativo' && curatorRecord().role == 'Curador-Chefe');
+    }
+
+    // 3. Static Path & Schema Validation Helpers
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailId(email) {
+      return email is string && email.size() >= 3 && email.size() <= 150 && email.matches('^[^/\\s]+@[^/\\s]+\\.[^/\\s]+$');
+    }
+
+    function isValidRole(role) {
+      return role is string && (
+        role == 'Curador-Chefe' ||
+        role == 'Assistente de Acervo' ||
+        role == 'Moderador de Vozes' ||
+        role == 'Leitor Convidado'
+      );
+    }
+
+    function isValidStatus(status) {
+      return status is string && (status == 'Ativo' || status == 'Suspenso');
+    }
+
+    function isValidArtifact(data) {
+      return data.keys().hasAll(['id', 'code', 'title'])
+          && data.keys().hasOnly([
+            'id', 'code', 'title', 'type', 'typeLabel', 'year', 'decade',
+            'category', 'themes', 'image', 'images', 'description',
+            'status', 'registrationDate', 'students'
+          ])
+          && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+          && data.code is string && data.code.size() > 0 && data.code.size() <= 100
+          && data.title is string && data.title.size() > 0 && data.title.size() <= 500
+          && (!('type' in data) || (data.type is string && data.type.size() <= 60))
+          && (!('typeLabel' in data) || (data.typeLabel is string && data.typeLabel.size() <= 80))
+          && (!('year' in data) || data.year is number)
+          && (!('decade' in data) || (data.decade is string && data.decade.size() <= 40))
+          && (!('category' in data) || (data.category is string && (data.category == 'fotos' || data.category == 'videos' || data.category == 'documentos')))
+          && (!('themes' in data) || (data.themes is list && data.themes.size() <= 20))
+          && (!('image' in data) || (data.image is string && data.image.size() <= 900000))
+          && (!('images' in data) || (data.images is list && data.images.size() <= 30))
+          && (!('description' in data) || (data.description is string && data.description.size() <= 10000))
+          && (!('status' in data) || (data.status is string && (data.status == 'Digitalizado' || data.status == 'Em Restauro' || data.status == 'Publicado' || data.status == 'Pendente')))
+          && (!('registrationDate' in data) || (data.registrationDate is string && data.registrationDate.size() <= 30))
+          && (!('students' in data) || (data.students is string && data.students.size() <= 2000));
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll(['id', 'author', 'tag', 'quote', 'status', 'date'])
+          && data.keys().hasOnly(['id', 'author', 'tag', 'quote', 'status', 'date'])
+          && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+          && data.author is string && data.author.size() > 0 && data.author.size() <= 100
+          && data.tag is string && data.tag.size() <= 100
+          && data.quote is string && data.quote.size() > 0 && data.quote.size() <= 2000
+          && data.status is string && (data.status == 'pending' || data.status == 'approved' || data.status == 'rejected')
+          && data.date is string && data.date.size() <= 20;
+    }
+
+    function isValidUserAccess(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'role', 'permissions', 'status', 'lastAccess'])
+          && data.keys().hasOnly(['id', 'name', 'email', 'role', 'permissions', 'status', 'lastAccess'])
+          && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 150
+          && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+          && isValidRole(data.role)
+          && data.permissions is list && data.permissions.size() <= 20
+          && isValidStatus(data.status)
+          && data.lastAccess is string && data.lastAccess.size() <= 40;
+    }
+
+    function isValidCuratorEmail(data) {
+      return data.keys().hasAll(['email', 'role', 'status'])
+          && data.keys().hasOnly(['email', 'role', 'status'])
+          && isValidEmailId(data.email)
+          && isValidRole(data.role)
+          && isValidStatus(data.status);
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll(['id', 'directorTitle', 'directorBio'])
+          && data.keys().hasOnly(['id', 'directorTitle', 'directorBio'])
+          && data.id is string && data.id.size() > 0 && data.id.size() <= 128
+          && data.directorTitle is string && data.directorTitle.size() <= 300
+          && data.directorBio is string && data.directorBio.size() <= 4000;
+    }
+
+    // 4. Collection Rules
+
+    // Public museum catalog: readable by everyone, writable only by active curators
+    match /artifacts/{artifactId} {
+      allow get: if isValidId(artifactId);
+      allow list: if true;
+      allow create: if isVerifiedUser() && isValidId(artifactId) && isValidArtifact(request.resource.data) && isActiveCurator();
+      allow update: if isVerifiedUser() && isValidId(artifactId) && isValidArtifact(request.resource.data) && isActiveCurator();
+      allow delete: if isVerifiedUser() && isValidId(artifactId) && isActiveCurator();
+    }
+
+    // Community testimonials: public reads only approved; public can submit pending; curators moderate
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (resource.data.status == 'approved' || isActiveCurator());
+      allow list: if resource.data.status == 'approved' || isActiveCurator();
+      allow create: if isValidId(testimonialId) && isValidTestimonial(request.resource.data) && (request.resource.data.status == 'pending' || isActiveCurator());
+      allow update: if isVerifiedUser() && isValidId(testimonialId) && isValidTestimonial(request.resource.data) && isActiveCurator();
+      allow delete: if isVerifiedUser() && isValidId(testimonialId) && isActiveCurator();
+    }
+
+    // Curator access management (contains PII emails): strictly restricted to curators
+    match /user_access/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && isActiveCurator();
+      allow list: if isVerifiedUser() && isActiveCurator();
+      allow create: if isVerifiedUser() && isValidId(userId) && isValidUserAccess(request.resource.data) && isChiefCurator();
+      allow update: if isVerifiedUser() && isValidId(userId) && isValidUserAccess(request.resource.data) && isChiefCurator();
+      allow delete: if isVerifiedUser() && isValidId(userId) && isChiefCurator();
+    }
+
+    // Email-keyed curator lookup index: users may only check their own record; chief curators manage
+    match /curator_emails/{emailId} {
+      allow get: if isVerifiedUser() && isValidEmailId(emailId) && (request.auth.token.email.lower() == emailId || isActiveCurator());
+      allow list: if isVerifiedUser() && isChiefCurator();
+      allow create: if isVerifiedUser() && isValidEmailId(emailId) && isValidCuratorEmail(request.resource.data) && request.resource.data.email == emailId && isChiefCurator();
+      allow update: if isVerifiedUser() && isValidEmailId(emailId) && isValidCuratorEmail(request.resource.data) && request.resource.data.email == emailId && isChiefCurator();
+      allow delete: if isVerifiedUser() && isValidEmailId(emailId) && isChiefCurator();
+    }
+
+    // Institutional settings: public read for landing page; writable only by active curators
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isVerifiedUser() && isActiveCurator();
+      allow create: if isVerifiedUser() && isValidId(settingId) && isValidSettings(request.resource.data) && isActiveCurator();
+      allow update: if isVerifiedUser() && isValidId(settingId) && isValidSettings(request.resource.data) && isActiveCurator();
+      allow delete: if isVerifiedUser() && isValidId(settingId) && isChiefCurator();
+    }
+  }
+}

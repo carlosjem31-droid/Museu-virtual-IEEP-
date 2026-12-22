@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "EB Garamond", Georgia, serif;
+  
+  --color-secondary-fixed: #ffdea5;
+  --color-primary-fixed-dim: #aac7fd;
+  --color-tertiary-fixed-dim: #00dbe9;
+  --color-surface-container-highest: #e4e2dd;
+  --color-on-surface: #1b1c19;
+  --color-primary: #001430;
+  --color-secondary: #775a19;
+  --color-outline-variant: #c4c6d0;
+  --color-on-tertiary: #ffffff;
+  --color-on-primary-fixed: #001b3d;
+  --color-error-container: #ffdad6;
+  --color-secondary-fixed-dim: #e9c176;
+  --color-surface-tint: #415f8f;
+  --color-on-secondary: #ffffff;
+  --color-background: #fbf9f4;
+  --color-on-surface-variant: #43474f;
+  --color-on-tertiary-container: #009fa9;
+  --color-surface-container-lowest: #ffffff;
+  --color-tertiary-fixed: #7df4ff;
+  --color-on-primary-fixed-variant: #284775;
+  --color-error: #ba1a1a;
+  --color-surface-variant: #e4e2dd;
+  --color-on-secondary-container: #785a1a;
+  --color-surface-container: #f0eee9;
+  --color-inverse-primary: #aac7fd;
+  --color-surface-bright: #fbf9f4;
+  --color-on-secondary-fixed-variant: #5d4201;
+  --color-tertiary-container: #002e31;
+  --color-on-primary: #ffffff;
+  --color-surface-dim: #dbdad5;
+  --color-surface: #fbf9f4;
+  --color-on-background: #1b1c19;
+  --color-outline: #747780;
+  --color-primary-fixed: #d6e3ff;
+  --color-on-tertiary-fixed: #002022;
+  --color-on-tertiary-fixed-variant: #004f54;
+  --color-inverse-on-surface: #f2f1ec;
+  --color-on-error-container: #93000a;
+  --color-on-error: #ffffff;
+  --color-tertiary: #00181a;
+  --color-secondary-container: #fed488;
+  --color-primary-container: #002855;
+  --color-surface-container-high: #eae8e3;
+  --color-inverse-surface: #30312e;
+  --color-surface-container-low: #f5f3ee;
+  --color-on-secondary-fixed: #261900;
+  --color-on-primary-container: #7490c3;
+}
+
+html[data-font-scale="0"] {
+  font-size: 100%;
+}
+
+html[data-font-scale="1"] {
+  font-size: 112.5%;
+}
+
+html[data-font-scale="2"] {
+  font-size: 125%;
+}
+
+html [class~="text-[8px]"],
+html [class~="text-[9px]"],
+html [class~="text-[10px]"],
+html [class~="text-[11px]"] {
+  font-size: 0.75rem !important;
+  line-height: 1.35 !important;
+}
+
+/* Custom CSS classes */
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 24;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.historical-frame {
+  box-shadow: inset 0 0 0 1px #775a19, inset 0 0 0 4px #fbf9f4, inset 0 0 0 5px #775a19;
+}
+
+.parchment-texture {
+  background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuB3mNAMy_jshBFd1oZFN3yaJTFd8mJ9O8_DYEZsbH_LhCRdY8CuJnkD2QvKoY55fVaaNVkIxjPBTvWfNkdYK32abkZAYBHuYi6EizZ3eSyESm0nCukipAqZDcFYH9w6Eo5pzT5RUroqMnGDsJa3sH3mpms4PeNoa_Jj0K0uq9l0vU8Ld_gB8vFM-Whru0_Ll3kv5N1wtK876oYTolez3Xfy4joQkIbClR8t7F3CBvKqf3uTlGFLZjDhgnkIl6gp0Op66DpgQ_LeRUo");
+}
+
+.timeline-glow::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #00dbe9, transparent);
+  box-shadow: 0 0 8px #00dbe9;
+}
+
+.glass-panel {
+  backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid #ffdea5;
+}
+
+.vintage-border {
+  position: relative;
+}
+
+.vintage-border::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 40px;
+  height: 2px;
+  background: #775a19;
+}
+
+.marajoara-bg {
+  background-image: radial-gradient(circle at 2px 2px, rgba(119, 90, 25, 0.05) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+.timeline-track {
+  background: linear-gradient(90deg, transparent 0%, #001430 15%, #001430 85%, transparent 100%);
+}
+
+.timeline-point {
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.timeline-point.active {
+  transform: scale(1.5);
+  box-shadow: 0 0 15px rgba(255, 222, 165, 0.8);
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f0eee9;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #775a19;
+  border-radius: 3px;
+}
+
+.active-tab-indicator {
+  position: absolute;
+  left: 0;
+  width: 4px;
+  height: 24px;
+  background-color: #775a19;
+  border-radius: 0 4px 4px 0;
+}
+
