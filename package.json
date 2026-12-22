@@ -10,6 +10,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:turso": "tsx scripts/test-turso.ts",
+    "verify:turso": "tsx scripts/verify-turso-data.ts",
+    "migrate:supabase:turso": "tsx scripts/migrate-supabase-to-turso.ts",
     "migrate:r2:dry": "tsx scripts/migrate-supabase-images-to-r2.ts",
     "migrate:r2:apply": "tsx scripts/migrate-supabase-images-to-r2.ts --apply",
     "normalize:acervo:dry": "tsx scripts/normalize-acervo-codes.ts",
