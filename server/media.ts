@@ -1,17 +1,9 @@
 import { S3Client } from '@aws-sdk/client-s3';
-import { createClient, type User } from '@supabase/supabase-js';
+import type { Request, Response } from 'express';
+import { getAuthenticatedUser as authenticate, type AuthUser } from './auth';
 
-export type MediaRequest = {
-  method?: string;
-  headers: Record<string, string | string[] | undefined>;
-  body?: unknown;
-};
-
-export type MediaResponse = {
-  setHeader(name: string, value: string): void;
-  status(code: number): MediaResponse;
-  json(body: unknown): void;
-};
+export type MediaRequest = Pick<Request, 'method' | 'headers' | 'body'>;
+export type MediaResponse = Response;
 
 export class MediaApiError extends Error {
   constructor(message: string, readonly statusCode: number) {
@@ -58,31 +50,15 @@ export function createR2Client() {
   };
 }
 
-function getBearerToken(req: MediaRequest) {
-  const header = req.headers.authorization;
-  const value = Array.isArray(header) ? header[0] : header;
-  const match = value?.match(/^Bearer\s+(.+)$/i);
-  if (!match) throw new MediaApiError('É necessário entrar como administrador.', 401);
-  return match[1];
-}
-
-export async function getAuthenticatedUser(req: MediaRequest): Promise<User> {
-  const url = process.env.VITE_SUPABASE_URL?.trim();
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY?.trim();
-  if (!url || !anonKey) throw new MediaApiError('As credenciais públicas do Supabase não estão configuradas no servidor.', 503);
-
-  const token = getBearerToken(req);
-  const client = createClient(url, anonKey, {
-    auth: { autoRefreshToken: false, persistSession: false }
-  });
-  const { data, error } = await client.auth.getUser(token);
-  if (error || !data.user) throw new MediaApiError('A sessão administrativa expirou. Entre novamente.', 401);
-  return data.user;
+export async function getAuthenticatedUser(req: MediaRequest): Promise<AuthUser> {
+  const user = await authenticate(req);
+  if (!user) throw new MediaApiError('É necessário entrar como administrador.', 401);
+  return user;
 }
 
 export async function requireSuperAdmin(req: MediaRequest) {
   const user = await getAuthenticatedUser(req);
-  if (user.app_metadata?.role !== 'super_admin') {
+  if (user.role !== 'super_admin') {
     throw new MediaApiError('Somente a superadmin pode gerenciar imagens no Cloudflare R2.', 403);
   }
   return user;
@@ -98,35 +74,26 @@ const SUPERADMIN_IMAGE_FOLDERS = new Set([
 
 export async function authorizeImageUpload(req: MediaRequest, folder: string) {
   const user = await getAuthenticatedUser(req);
-  if (user.app_metadata?.role === 'super_admin') return;
-  if (user.app_metadata?.role !== 'curator' || SUPERADMIN_IMAGE_FOLDERS.has(folder)) {
+  if (user.role === 'super_admin') return;
+  if (user.role !== 'curator' || SUPERADMIN_IMAGE_FOLDERS.has(folder)) {
     throw new MediaApiError('Sua conta não tem permissão para enviar imagens para esta área.', 403);
   }
 
-  const url = process.env.VITE_SUPABASE_URL?.trim();
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url || !serviceRoleKey) {
-    throw new MediaApiError('A validação de permissões do Supabase não está configurada no servidor.', 503);
-  }
-  const admin = createClient(url, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false }
-  });
-  const { data, error } = await admin
-    .from('acessos_administrativos')
-    .select('situacao,permissoes')
-    .ilike('email', user.email || '')
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new MediaApiError(`Não foi possível verificar as permissões: ${error.message}`, 503);
-  if (!data || data.situacao !== 'Ativo') {
-    throw new MediaApiError('Esta conta administrativa não está ativa.', 403);
-  }
-
-  const permissions = Array.isArray(data.permissoes) ? data.permissoes : [];
-  const allowed = folder === 'acervo'
-    ? permissions.includes('Editar Acervo') || permissions.includes('Adicionar Artefatos')
-    : permissions.includes('Editar Acervo');
+  const allowed = folder === 'acervo' || folder === 'videos'
+    ? user.permissions.includes('Editar Acervo') || user.permissions.includes('Adicionar Artefatos')
+    : user.permissions.includes('Editar Acervo');
   if (!allowed) throw new MediaApiError('Sua conta não tem permissão para enviar imagens para esta área.', 403);
+}
+
+export async function authorizeMediaDelete(req: MediaRequest, key: string) {
+  const user = await getAuthenticatedUser(req);
+  if (user.role === 'super_admin') return;
+  if (
+    user.role === 'curator'
+    && (key.startsWith('videos/') || key.startsWith('acervo/'))
+    && user.permissions.includes('Editar Acervo')
+  ) return;
+  throw new MediaApiError('Sua conta não tem permissão para excluir este arquivo.', 403);
 }
 
 export function sendMediaError(res: MediaResponse, error: unknown, label: string) {

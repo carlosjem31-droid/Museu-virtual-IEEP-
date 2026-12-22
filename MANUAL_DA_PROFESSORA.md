@@ -1,27 +1,26 @@
 # Manual de uso — Museu Digital do IEEP
 
-Este manual explica como navegar pelo site e como a professora Joana e os colaboradores autorizados podem atualizar o conteúdo. As alterações administrativas são gravadas no Supabase e podem aparecer para os visitantes sem uma nova publicação do site.
+Este manual explica como navegar pelo site e como a professora Joana e os colaboradores autorizados podem atualizar o conteúdo. Os registros são gravados no Turso e as mídias no Cloudflare R2; as alterações aparecem para os visitantes sem uma nova publicação do site.
 
 ## 1. Acesso ao site e ao painel administrativo
 
 1. Abra o endereço público do Museu Digital do IEEP.
 2. No menu lateral, selecione a área desejada. Em celulares, abra primeiro o menu pelo botão no canto superior.
 3. Para administrar o conteúdo, clique no pequeno ícone de cadeado no rodapé do menu.
-4. Entre com o e-mail e a senha da conta já cadastrada no Supabase Authentication.
+4. Entre com o e-mail e a senha da conta administrativa criada para o banco Turso.
 5. Ao terminar, use **Sair** no cabeçalho da sessão administrativa.
 
-O painel não armazena senhas. Para liberar um colaborador, a professora cadastra primeiro o nome, o e-mail e as permissões em **Acessos administrativos**. Depois, o colaborador solicita o primeiro acesso pelo cadeado usando esse mesmo e-mail; o sistema verifica o cadastro ativo, cria o convite no Supabase Auth e envia o link para a caixa postal. A superadministradora continua entrando com a conta que já possui o papel `super_admin`.
+O site não armazena senhas em texto aberto. Para liberar um colaborador, a professora cadastra primeiro o nome, o e-mail e as permissões em **Acessos administrativos**. Em seguida, o responsável técnico cria a conta localmente pelo terminal do projeto Turso. A senha é digitada em prompt protegido, não deve ser compartilhada nem enviada por mensagem.
 
-### Preparar o convite e a definição de senha
+### Criar ou redefinir uma conta
 
-Antes de liberar o primeiro acesso, o responsável pelo Supabase deve:
+No computador que possui acesso autorizado ao banco, o responsável técnico executa:
 
-1. Publicar a versão do site que contém a página `/definir-senha`.
-2. No Render, configurar `SUPABASE_SERVICE_ROLE_KEY` como segredo do serviço. Essa chave fica somente no servidor e nunca deve ser usada no navegador.
-3. Em **Supabase → Authentication → URL Configuration**, adicionar `https://SEU-ENDERECO-DO-RENDER/definir-senha` à lista **Redirect URLs**. Mantenha **Site URL** como o endereço principal do site.
-4. Confirmar que o provedor de e-mail está habilitado em **Supabase → Authentication → Providers → Email** e que os e-mails de convite e recuperação estão configurados.
+```powershell
+npm run create:turso-admin -- --email joana@ieep.com --role super_admin
+```
 
-Depois de clicar no link recebido e confirmar o endereço, o colaborador define sua própria senha na página `/definir-senha`. Para contas já existentes e confirmadas, a solicitação envia um link de recuperação. A senha nunca deve ser pedida ou cadastrada pela professora.
+Para colaboradores, primeiro salve o cadastro como **Ativo** no painel e depois use `--role curator` com o e-mail correspondente. Para redefinir uma senha, repita o comando. A criação de superadmins está limitada aos e-mails previamente autorizados no script local.
 
 ## 2. Áreas públicas do museu
 
@@ -99,7 +98,7 @@ Disponível apenas para a superadministradora:
 - Em cada marco, edite ano/período, ordem, título, etiqueta, descrição, destaque/citação, legenda e foto.
 - Selecione **Salvar marco**. A ordem numérica define a posição na faixa.
 
-Antes de usar a edição da linha do tempo, a configuração de campos editáveis do banco deve estar aplicada no Supabase; veja **Configuração técnica necessária**.
+Antes de usar a edição da linha do tempo, confirme que a cópia Turso e a versão atual do site estão publicadas pelo responsável técnico.
 
 ### Mulheres Iepeanas
 
@@ -109,11 +108,11 @@ Disponível para a superadministradora e para colaboradores com **Editar Acervo*
 
 Disponível apenas para a superadministradora. Escolha a imagem no menu **Imagem a substituir**, envie o arquivo e aguarde a confirmação. A tela permite substituir imagens do carrossel inicial, brasão/logo, banner das Mulheres Iepeanas, foto da equipe e imagens das salas virtuais, incluindo imagens históricas cadastradas.
 
-Para uma foto panorâmica de sala 360°, envie uma imagem equiretangular na proporção 2:1. O sistema verifica essa proporção antes do upload. A troca grava a nova imagem no Supabase; ela não apaga automaticamente o arquivo anterior.
+Para uma foto panorâmica de sala 360°, envie uma imagem equiretangular na proporção 2:1. O sistema verifica essa proporção antes do upload. A troca grava o endereço da nova imagem no Turso e o arquivo no R2; ela não apaga automaticamente o arquivo anterior.
 
 ### Vídeos
 
-Quem tem **Adicionar Artefatos** pode publicar vídeos (até 50 MB) e informar título e descrição. Quem tem **Editar Acervo** pode editar título/descrição, substituir o arquivo ou excluir o vídeo. A página pública **Vídeos** apresenta os arquivos publicados.
+Quem tem **Adicionar Artefatos** pode publicar vídeos (até 50 MB) e informar título e descrição. Quem tem **Editar Acervo** pode editar título/descrição, substituir o arquivo ou excluir o vídeo. Os arquivos ficam no Cloudflare R2; links do YouTube e Vimeo também podem ser publicados.
 
 ### Visibilidade do projeto
 
@@ -125,20 +124,20 @@ Disponível somente para a superadministradora:
 4. Selecione **Adicionar ao mural**. Marque **Publicado** para exibir a publicação na página pública **Sobre o Projeto**.
 5. Use **Editar** para alterar uma publicação ou **Excluir** para removê-la.
 
-Os links de YouTube e Vimeo são exibidos em vídeo incorporado. Ao escolher **Vídeo**, também é possível enviar um arquivo do computador em vez de informar um link externo. Os vídeos enviados podem ter até 50 MB. Instagram e outras redes podem usar imagem de prévia e um botão para abrir o link original. Esta área não aparece para colaboradores comuns.
+Os links de YouTube e Vimeo são exibidos em vídeo incorporado. Ao escolher **Vídeo**, também é possível enviar um arquivo do computador em vez de informar um link externo. Os vídeos enviados podem ter até 50 MB e ficam no R2. Instagram e outras redes podem usar imagem de prévia e um botão para abrir o link original. Esta área não aparece para colaboradores comuns.
 
 ### Acessos administrativos
 
 Disponível apenas para a superadministradora:
 
 1. Cadastre o nome e o e-mail do colaborador, escolha a função e marque somente as permissões necessárias.
-2. Selecione **Salvar acesso**. O registro começa como **Ativo**; só depois disso o colaborador deve solicitar o link no cadeado do site.
-3. O colaborador informa o e-mail cadastrado e seleciona **Enviar link para este e-mail**. O sistema envia convite para uma conta nova ou link de recuperação para uma conta já confirmada. O e-mail precisa ser acessível pelo próprio colaborador.
+2. Selecione **Salvar acesso**. O registro começa como **Ativo**; depois, o responsável técnico cria a conta do colaborador pelo comando local documentado acima.
+3. O colaborador entra pelo cadeado usando o e-mail cadastrado e a senha definida por um canal seguro.
 4. Para alterar permissões depois, marque ou desmarque as caixas na lista. Também é possível suspender, reativar ou excluir o acesso. A suspensão bloqueia novas solicitações de link.
 
-Se um convite de uma conta ainda não confirmada expirou, peça ao responsável pelo Supabase para reenviá-lo em **Authentication → Users**.
+Para redefinir uma senha, peça ao responsável técnico para repetir o comando local de criação da conta. O site não envia links de redefinição por e-mail.
 
-O campo **Função** (por exemplo, Assistente de Acervo ou Curador-Chefe) é um rótulo administrativo. Ao solicitar o primeiro acesso, o sistema cria ou atualiza a conta Auth com o papel `curator`, sem alterar uma conta `super_admin`.
+O campo **Função** (por exemplo, Assistente de Acervo ou Curador-Chefe) é um rótulo administrativo. As permissões atuais são lidas do cadastro ativo no Turso e verificadas pelo servidor a cada operação.
 
 ### ação iniciaImportl
 
@@ -146,20 +145,14 @@ Disponível apenas para a superadministradora. **Importar registros ausentes** i
 
 ## 6. Configuração técnica necessária
 
-As ações administrativas dependem do Supabase. Se o painel apresentar erros de permissão ou dados ausentes, solicite ao responsável técnico que confira as variáveis públicas do site, o segredo `SUPABASE_SERVICE_ROLE_KEY` configurado apenas no servidor, as políticas de acesso (RLS), os buckets de armazenamento e os scripts do banco.
+As ações administrativas passam pela API do servidor, que valida a sessão, a tabela, as colunas e as permissões antes de consultar o Turso. Não é necessário configurar Supabase Auth, RLS ou Supabase Storage nesta cópia. Se houver erro, peça ao responsável técnico para conferir os segredos `DATABSEURLTURSO`, `TURSO_AUTH_TOKEN` e as credenciais R2 no Render.
 
-Para aplicar as permissões de cadastro do acervo, execute uma vez o arquivo `supabase\controle-permissao-cadastro-acervo.sql` no **SQL Editor** do projeto Supabase, depois da política administrativa principal. Sem essa política, o controle visual do botão não substitui a autorização do banco.
-
-Para sincronização em tempo real, execute `supabase\realtime.sql` no SQL Editor depois de todas as tabelas citadas estarem criadas. O script atualiza a publicação Realtime e configura notificações seguras para alterações nas tabelas do site e nos arquivos dos buckets `ieep-imagens` e `ieep-videos`. Pode ser executado novamente para adicionar tabelas novas à publicação. Para a edição da linha do tempo, também é necessário `supabase\linha-do-tempo-campos-editaveis.sql`. Não execute novamente scripts de migração ou renomeação já aplicados sem orientação e backup.
-
-Para habilitar a área **Textos do site**, exclusiva da superadministradora, execute uma vez `supabase\textos-institucionais-superadmin.sql` no SQL Editor. Ela cria a tabela de conteúdo textual público e permite gravações apenas pela superadministradora. Execute esse script antes de `supabase\realtime.sql` para incluir a tabela nas notificações em tempo real.
-
-Para criar o mural de visibilidade em **Sobre o Projeto**, execute uma vez `supabase\visibilidade-projeto.sql` no SQL Editor. Depois execute ou atualize `supabase\realtime.sql` para incluir a tabela na atualização em tempo real.
+As telas recarregam os dados ao entrar, ao voltar para a aba e periodicamente enquanto permanecem abertas. A sessão usa cookie `HttpOnly`; não cole tokens nem senhas em conversas ou no painel.
 
 ## 7. Cuidados de uso
 
 - Confira nomes, datas, códigos, textos e direitos de uso das imagens antes de salvar.
 - Faça backup antes de exclusões ou mudanças grandes; a interface não oferece desfazer.
-- Não compartilhe senhas nem chaves privadas. Nunca use uma chave `service_role` no site ou no navegador.
-- Se uma gravação falhar, leia a mensagem exibida, confirme a conexão e peça ao responsável técnico para verificar as permissões do Supabase.
-- Se as alterações demorarem para aparecer, atualize a página e confira a configuração de Realtime indicada acima.
+- Não compartilhe senhas nem chaves privadas. Nunca coloque tokens Turso ou credenciais R2 no site ou no navegador.
+- Se uma gravação falhar, leia a mensagem exibida e peça ao responsável técnico para verificar a conexão com Turso e as permissões.
+- Se as alterações demorarem para aparecer, atualize a página ou volte a focá-la para recarregar os dados.

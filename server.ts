@@ -2,11 +2,13 @@ import express from "express";
 import path from "path";
 import fs from "fs";
 import dotenv from "dotenv";
-import { createClient, type AuthUser } from "@supabase/supabase-js";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 import r2PresignHandler from "./api/media/presign";
 import r2ImagesHandler from "./api/media/images";
+import { checkLoginRateLimit, clearLoginAttempts, createSession, destroySession, ensureAuthSchema, getAuthenticatedUser, getSessionView, hashPassword, verifyPassword } from "./server/auth";
+import { handleDataApi } from "./server/data-api";
+import { createTursoClient } from "./server/turso";
 
 dotenv.config({ path: [".env.local", ".env"] });
 
@@ -73,27 +75,6 @@ REGRAS DE RESPOSTA EXTRA-CURATORIAIS:
 - Formate suas respostas com markdown leve (negritos, listas) para facilitar a leitura rápida.
 - Seja objetivo e conciso. Suas respostas devem ter entre 1 e 3 parágrafos curtos para caber perfeitamente no balão do widget sem cansar o visitante.`;
 
-const passwordSetupRequests = new Map<string, { count: number; expiresAt: number }>();
-const PASSWORD_SETUP_WINDOW_MS = 15 * 60 * 1000;
-const PASSWORD_SETUP_MAX_REQUESTS = 3;
-
-function allowPasswordSetupRequest(email: string): boolean {
-  const now = Date.now();
-  for (const [key, request] of passwordSetupRequests) {
-    if (request.expiresAt <= now) passwordSetupRequests.delete(key);
-  }
-
-  const existing = passwordSetupRequests.get(email);
-  if (!existing || existing.expiresAt <= now) {
-    if (!existing && passwordSetupRequests.size >= 10000) return false;
-    passwordSetupRequests.set(email, { count: 1, expiresAt: now + PASSWORD_SETUP_WINDOW_MS });
-    return true;
-  }
-  if (existing.count >= PASSWORD_SETUP_MAX_REQUESTS) return false;
-  existing.count += 1;
-  return true;
-}
-
 // Polished rule-based fallback response engine if GEMINI_API_KEY is not defined
 function getRuleBasedFallback(message: string): string {
   const query = message.toLowerCase();
@@ -150,6 +131,7 @@ Como posso enriquecer a sua jornada educativa hoje?`;
 }
 
 async function startServer() {
+  await ensureAuthSchema();
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
 
@@ -162,6 +144,83 @@ async function startServer() {
   });
   app.all("/api/media/images", (req, res) => {
     void r2ImagesHandler(req, res);
+  });
+  app.post("/api/db", (req, res) => {
+    void handleDataApi(req, res).catch((error: unknown) => {
+      console.error("[Turso data API]", error);
+      if (!res.headersSent) res.status(500).json({ error: "Não foi possível processar a consulta do banco." });
+    });
+  });
+  app.get("/api/auth/session", async (req, res) => {
+    try {
+      const user = await getAuthenticatedUser(req);
+      res.json({ session: user ? getSessionView(user) : null });
+    } catch (error) {
+      console.error("[Turso auth session]", error);
+      res.status(500).json({ error: "Não foi possível validar a sessão." });
+    }
+  });
+  app.post("/api/auth/login", async (req, res) => {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length === 0 || password.length > 1024) {
+      return res.status(400).json({ error: "Informe um e-mail e uma senha válidos." });
+    }
+    const rateLimitKey = `${req.ip}:${email}`;
+    let client: ReturnType<typeof createTursoClient> | undefined;
+    try {
+      if (!await checkLoginRateLimit(rateLimitKey)) {
+        return res.status(429).json({ error: "Muitas tentativas. Aguarde 15 minutos e tente novamente." });
+      }
+      client = createTursoClient();
+      const result = await client.execute({
+        sql: "SELECT id,email,password_hash,role,permissions,active FROM auth_users WHERE email=? COLLATE NOCASE LIMIT 1",
+        args: [email]
+      });
+      const row = result.rows[0];
+      if (!row || Number(row.active) !== 1 || !await verifyPassword(password, String(row.password_hash))) {
+        return res.status(401).json({ error: "E-mail ou senha incorretos." });
+      }
+      await clearLoginAttempts(rateLimitKey);
+      const user = await createSession(String(row.id), req, res);
+      if (!user) return res.status(401).json({ error: "E-mail ou senha incorretos." });
+      res.json({ user: getSessionView(user).user });
+    } catch (error) {
+      console.error("[Turso auth login]", error);
+      if (!res.headersSent) res.status(500).json({ error: "Não foi possível iniciar a sessão." });
+    } finally {
+      client?.close();
+    }
+  });
+  app.post("/api/auth/logout", async (req, res) => {
+    try {
+      await destroySession(req, res);
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("[Turso auth logout]", error);
+      res.status(500).json({ error: "Não foi possível encerrar a sessão." });
+    }
+  });
+  app.patch("/api/auth/password", async (req, res) => {
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    if (password.length < 12 || password.length > 1024) {
+      return res.status(400).json({ error: "A nova senha precisa ter pelo menos 12 caracteres." });
+    }
+    try {
+      const user = await getAuthenticatedUser(req);
+      if (!user) return res.status(401).json({ error: "Entre novamente para alterar a senha." });
+      const client = createTursoClient();
+      try {
+        const passwordHash = await hashPassword(password);
+        await client.execute({ sql: "UPDATE auth_users SET password_hash=? WHERE id=?", args: [passwordHash, user.id] });
+        res.json({ user: getSessionView(user).user });
+      } finally {
+        client.close();
+      }
+    } catch (error) {
+      console.error("[Turso auth password]", error);
+      if (!res.headersSent) res.status(500).json({ error: "Não foi possível atualizar a senha." });
+    }
   });
 
   // Ensure folders exist in public during development or fallback
@@ -240,84 +299,8 @@ async function startServer() {
     }
   });
 
-  app.post("/api/access/request-password-setup", async (req, res) => {
-    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: "Informe um endereço de e-mail válido." });
-    }
-
-    if (!allowPasswordSetupRequest(email)) {
-      return res.status(429).json({ error: "Aguarde alguns minutos antes de tentar novamente." });
-    }
-
-    const supabaseUrl = process.env.VITE_SUPABASE_URL?.trim();
-    const anonKey = process.env.VITE_SUPABASE_ANON_KEY?.trim();
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-      console.error("[Password Setup] Supabase server credentials are not configured.");
-      return res.status(503).json({ error: "O serviço de acesso está temporariamente indisponível." });
-    }
-
-    const genericMessage = "Se o e-mail estiver autorizado, enviaremos um link para continuar. Confira também o lixo eletrônico.";
-    try {
-      const adminSupabase = createClient(supabaseUrl, serviceRoleKey, {
-        auth: { autoRefreshToken: false, persistSession: false }
-      });
-      const { data: accessRows, error: accessError } = await adminSupabase
-        .from("acessos_administrativos")
-        .select("email")
-        .eq("situacao", "Ativo");
-      if (accessError) throw accessError;
-
-      const isAuthorized = (accessRows || []).some(
-        (row) => typeof row.email === "string" && row.email.trim().toLowerCase() === email
-      );
-      if (!isAuthorized) return res.json({ message: genericMessage });
-
-      const redirectBase = process.env.APP_BASE_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:3000";
-      const redirectTo = new URL("/definir-senha", redirectBase).toString();
-      const publicSupabase = createClient(supabaseUrl, anonKey, {
-        auth: { autoRefreshToken: false, persistSession: false }
-      });
-
-      const findAuthUser = async (): Promise<AuthUser | null> => {
-        for (let page = 1; ; page += 1) {
-          const result = await adminSupabase.auth.admin.listUsers({ page, perPage: 1000 });
-          if (result.error !== null) throw result.error;
-          const users: AuthUser[] = result.data.users;
-          const foundUser = users.find((user) => user.email?.toLowerCase() === email);
-          if (foundUser) return foundUser;
-          if (users.length < 1000) return null;
-        }
-      };
-      let existingUser = await findAuthUser();
-
-      if (!existingUser) {
-        const { data, error: inviteError } = await adminSupabase.auth.admin.inviteUserByEmail(email, { redirectTo });
-        if (inviteError) throw inviteError;
-        existingUser = data.user;
-      }
-
-      if (!existingUser) throw new Error("Supabase did not return the invited user.");
-
-      if (existingUser.app_metadata?.role !== "super_admin") {
-        const { error: roleError } = await adminSupabase.auth.admin.updateUserById(existingUser.id, {
-          app_metadata: { ...existingUser.app_metadata, role: "curator" }
-        });
-        if (roleError) throw roleError;
-      }
-
-      const isConfirmed = Boolean(existingUser.email_confirmed_at || existingUser.confirmed_at);
-      if (isConfirmed) {
-        const { error: recoveryError } = await publicSupabase.auth.resetPasswordForEmail(email, { redirectTo });
-        if (recoveryError) throw recoveryError;
-      }
-
-      return res.json({ message: genericMessage });
-    } catch (error) {
-      console.error("[Password Setup] Failed to process an authorized access request:", error);
-      return res.status(503).json({ error: "Não foi possível processar a solicitação agora. Tente novamente mais tarde." });
-    }
+  app.post("/api/access/request-password-setup", (_req, res) => {
+    res.status(410).json({ error: "A criação e recuperação de contas é feita localmente por um administrador do banco Turso." });
   });
 
   // API Route - Health Check

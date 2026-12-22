@@ -98,8 +98,7 @@ export interface SiteImageSettings {
   [key: string]: string;
 }
 
-export type ImageStorageBucket = 'ieep-imagens' | 'ieep-videos';
-export type UnusedImageStorage = ImageStorageBucket | 'cloudflare-r2';
+export type UnusedImageStorage = 'cloudflare-r2';
 
 export interface UnusedImageFile {
   bucket: UnusedImageStorage;

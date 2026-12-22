@@ -1,5 +1,3 @@
-import { supabase } from './supabase';
-
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
   'image/avif',
@@ -48,7 +46,6 @@ async function optimizeImage(file: File): Promise<File> {
 }
 
 export async function uploadImage(file: File, folder: string) {
-  if (!supabase) throw new Error('Supabase não está configurado.');
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
     throw new Error('Formato de imagem não suportado. Envie JPG, PNG, WebP, GIF ou AVIF.');
   }
@@ -62,15 +59,9 @@ export async function uploadImage(file: File, folder: string) {
   }
   if (preparedFile.size > MAX_IMAGE_SIZE) throw new Error('A imagem preparada ultrapassa o limite de 10 MB.');
 
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw error;
-  const accessToken = data.session?.access_token;
-  if (!accessToken) throw new Error('Entre com uma conta autorizada antes de enviar imagens.');
-
   const response = await fetch('/api/media/presign', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({ folder, contentType: preparedFile.type, size: preparedFile.size })

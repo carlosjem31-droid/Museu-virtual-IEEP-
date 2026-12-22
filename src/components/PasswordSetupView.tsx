@@ -1,14 +1,14 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { ArrowLeft, KeyRound, LockKeyhole } from 'lucide-react';
-import { Session } from '@supabase/supabase-js';
-import { supabase } from '../supabase';
+import type { TursoSession } from '../tursoClient';
+import { turso } from '../database';
 
 interface PasswordSetupViewProps {
   onComplete: () => void;
 }
 
 export default function PasswordSetupView({ onComplete }: PasswordSetupViewProps) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<TursoSession | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -18,20 +18,20 @@ export default function PasswordSetupView({ onComplete }: PasswordSetupViewProps
   const isEmailConfirmed = Boolean(session?.user.email_confirmed_at || session?.user.confirmed_at);
 
   useEffect(() => {
-    if (!supabase) {
+    if (!turso) {
       setCheckingSession(false);
       setError('O serviço de autenticação não está configurado. Avise a equipe responsável pelo site.');
       return;
     }
 
     let active = true;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = turso.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
       setSession(nextSession);
       setCheckingSession(false);
     });
 
-    void supabase.auth.getSession().then(({ data, error: sessionError }) => {
+    void turso.auth.getSession().then(({ data, error: sessionError }) => {
       if (!active) return;
       if (sessionError) setError(sessionError.message);
       setSession(data.session);
@@ -60,7 +60,7 @@ export default function PasswordSetupView({ onComplete }: PasswordSetupViewProps
       setError('As senhas não conferem. Verifique os dois campos.');
       return;
     }
-    if (!supabase || !session) {
+    if (!turso || !session) {
       setError('Sua sessão expirou. Solicite um novo convite para definir a senha.');
       return;
     }
@@ -71,7 +71,7 @@ export default function PasswordSetupView({ onComplete }: PasswordSetupViewProps
 
     setBusy(true);
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password });
+      const { error: updateError } = await turso.auth.updateUser({ password });
       if (updateError) throw updateError;
       setPassword('');
       setConfirmPassword('');
@@ -183,8 +183,8 @@ export default function PasswordSetupView({ onComplete }: PasswordSetupViewProps
                   ? `Este link não pôde ser validado: ${linkError}.`
                   : session
                     ? 'O e-mail desta conta ainda não foi confirmado. Confirme o endereço pelo e-mail recebido antes de criar a senha.'
-                    : 'Não encontramos uma sessão válida para este convite. O link pode ter expirado ou já ter sido usado.')}
-                {' '}Se o link expirou, peça à responsável pelo sistema que solicite o reenvio do convite no Supabase e abra o link mais recente.
+                      : 'Não encontramos uma sessão válida. Entre com sua conta administrativa para alterar a senha.')}
+                  {' '}Para criar ou redefinir uma conta, peça ao responsável técnico para usar o comando local do projeto Turso.
               </p>
               <a href="/" className="flex w-full items-center justify-center gap-2 rounded-xl border border-secondary/25 px-5 py-3 text-sm font-semibold text-primary transition hover:bg-surface-container">
                 <ArrowLeft size={16} /> Voltar ao site

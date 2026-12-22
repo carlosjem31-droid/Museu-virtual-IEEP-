@@ -1,6 +1,6 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import App from './AppSupabase.tsx';
+import App from './App.tsx';
 import './index.css';
 
 // Silences benign Vite dev-server HMR websocket connection failures in sandboxed containers

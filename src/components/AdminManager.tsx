@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CURRENT_DIRECTOR_DEFAULTS, HistoricalWoman, TIMELINE_PRESENTATION_DEFAULTS } from '../data';
 import { HistoricalDirector, Milestone, ProjectVisibilityItem, SiteImageSettings, Testimonial, UnusedImageFile, UnusedImageStorage, UserAccess, VideoEntry, VirtualRoom } from '../types';
-import { VIDEO_BUCKET, supabase } from '../supabase';
+import { VIDEO_BUCKET, turso } from '../database';
 import { uploadImage } from '../storage';
 import { Pencil, Trash2, X } from 'lucide-react';
 import { SITE_TEXT_DEFAULTS, SITE_TEXT_FIELDS } from '../siteContent';
@@ -175,25 +175,26 @@ export default function AdminManager(props: AdminManagerProps) {
   };
 
   const handleVideoUpload = async (file?: File) => {
-    if (!file || !supabase) return;
+    if (!file || !turso) return;
     await run(async () => {
       if (!file.type.startsWith('video/')) throw new Error('Selecione um arquivo de vídeo.');
       if (file.size > 50 * 1024 * 1024) throw new Error('O vídeo ultrapassa o limite de 50 MB.');
       const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
       const path = `videos/${crypto.randomUUID()}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from(VIDEO_BUCKET).upload(path, file, {
+      const { data: uploaded, error: uploadError } = await turso.storage.from(VIDEO_BUCKET).upload(path, file, {
         cacheControl: '3600',
         contentType: file.type,
         upsert: false
       });
       if (uploadError) throw uploadError;
+      if (!uploaded?.path) throw new Error('O armazenamento não retornou o endereço do vídeo.');
       try {
-        await props.onSaveVideo({ title: videoTitle.trim() || file.name, description: videoDescription.trim(), storage_path: path });
+        await props.onSaveVideo({ title: videoTitle.trim() || file.name, description: videoDescription.trim(), storage_path: uploaded.path });
         setVideoTitle('');
         setVideoDescription('');
         setVideoUrl('');
       } catch (saveError) {
-        const { error: cleanupError } = await supabase.storage.from(VIDEO_BUCKET).remove([path]);
+        const { error: cleanupError } = await turso.storage.from(VIDEO_BUCKET).remove([uploaded.path]);
         if (cleanupError) console.error('Não foi possível remover o vídeo enviado após falha ao salvar os metadados.', cleanupError);
         throw saveError;
       }
@@ -217,23 +218,23 @@ export default function AdminManager(props: AdminManagerProps) {
   };
 
   const handleProjectVisibilityVideoUpload = async (file?: File) => {
-    if (!file || !supabase) return;
+    if (!file || !turso) return;
     await run(async () => {
       if (!file.type.startsWith('video/')) throw new Error('Selecione um arquivo de vídeo.');
       if (file.size > 50 * 1024 * 1024) throw new Error('O vídeo ultrapassa o limite de 50 MB.');
       const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
       const path = `visibilidade-projeto/${crypto.randomUUID()}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from(VIDEO_BUCKET).upload(path, file, {
+      const { data: uploaded, error: uploadError } = await turso.storage.from(VIDEO_BUCKET).upload(path, file, {
         cacheControl: '3600',
         contentType: file.type,
         upsert: false
       });
       if (uploadError) throw uploadError;
-      const publicUrl = supabase.storage.from(VIDEO_BUCKET).getPublicUrl(path).data.publicUrl;
+      if (!uploaded?.path) throw new Error('O armazenamento não retornou o endereço do vídeo.');
       setVisibilityDraft((current) => ({
         ...current,
         mediaType: 'video',
-        url: publicUrl
+        url: uploaded.path
       }));
     }, 'Vídeo enviado para o mural.');
   };
@@ -446,7 +447,7 @@ export default function AdminManager(props: AdminManagerProps) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-serif text-xl font-bold text-primary">Biblioteca de imagens não utilizadas</h2>
-            <p className="mt-1 max-w-3xl text-sm text-on-surface-variant">Lista imagens do Supabase Storage e do Cloudflare R2 que não aparecem referenciadas nos dados do projeto. Confira cada prévia antes de excluir: arquivos usados fora dessas referências podem ser classificados como sem uso.</p>
+            <p className="mt-1 max-w-3xl text-sm text-on-surface-variant">Lista imagens do Cloudflare R2 que não aparecem referenciadas nos dados do projeto. Confira cada prévia antes de excluir: arquivos usados fora dessas referências podem ser classificados como sem uso.</p>
             <p className="mt-2 text-xs text-red-700">A exclusão remove permanentemente o arquivo do armazenamento indicado.</p>
           </div>
           <button type="button" disabled={busy} onClick={() => void run(async () => setUnusedImages(await props.onFindUnusedImages()), 'Verificação concluída.')} className="rounded-lg border border-secondary/30 px-3 py-2 text-xs font-semibold disabled:opacity-50">
@@ -804,9 +805,9 @@ export default function AdminManager(props: AdminManagerProps) {
         <div className="grid gap-3 sm:grid-cols-2">
           <input value={videoTitle} onChange={(event) => setVideoTitle(event.target.value)} placeholder="Título do vídeo" className="rounded-lg border border-secondary/20 bg-background p-3 text-sm" />
           <input value={videoDescription} onChange={(event) => setVideoDescription(event.target.value)} placeholder="Descrição" className="rounded-lg border border-secondary/20 bg-background p-3 text-sm" />
-         <label className="rounded-lg border border-secondary/20 bg-background p-3 text-sm sm:col-span-2">Link do YouTube ou Vimeo (recomendado para reduzir o tráfego do Supabase) <input type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." disabled={busy || !props.canAddArtifacts} className="mt-2 block w-full rounded-lg border border-secondary/20 bg-background p-2 text-xs" /></label>
+         <label className="rounded-lg border border-secondary/20 bg-background p-3 text-sm sm:col-span-2">Link do YouTube ou Vimeo (recomendado para evitar uploads de arquivos grandes) <input type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." disabled={busy || !props.canAddArtifacts} className="mt-2 block w-full rounded-lg border border-secondary/20 bg-background p-2 text-xs" /></label>
          <button type="button" disabled={busy || !props.canAddArtifacts || !videoUrl.trim()} onClick={handleVideoLinkSave} className="rounded-lg bg-primary px-4 py-3 text-sm font-bold text-[#ffdea5] disabled:opacity-50 sm:col-span-2">Publicar link do vídeo</button>
-         <label className="rounded-lg border border-secondary/20 bg-background p-3 text-sm sm:col-span-2">Ou enviar arquivo ao Supabase Storage (reproduções usam tráfego do Supabase; máx. 50 MB) <input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" disabled={busy || !props.canAddArtifacts} onChange={(event) => void handleVideoUpload(event.target.files?.[0])} className="mt-2 block w-full text-xs" /></label>
+         <label className="rounded-lg border border-secondary/20 bg-background p-3 text-sm sm:col-span-2">Ou enviar arquivo ao Cloudflare R2 (máx. 50 MB) <input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" disabled={busy || !props.canAddArtifacts} onChange={(event) => void handleVideoUpload(event.target.files?.[0])} className="mt-2 block w-full text-xs" /></label>
         </div>
         {!props.canAddArtifacts && <p className="mt-2 text-xs text-on-surface-variant">Sua conta não possui permissão para adicionar vídeos.</p>}
         <ul className="mt-4 divide-y divide-secondary/10">
@@ -817,7 +818,7 @@ export default function AdminManager(props: AdminManagerProps) {
           <input required value={videoTitle} onChange={(event) => setVideoTitle(event.target.value)} placeholder="Título do vídeo" className="rounded-lg border border-secondary/20 bg-background p-3 text-sm" />
           <input value={videoDescription} onChange={(event) => setVideoDescription(event.target.value)} placeholder="Descrição" className="rounded-lg border border-secondary/20 bg-background p-3 text-sm" />
          <label className="rounded-lg border border-secondary/20 bg-background p-3 text-sm sm:col-span-2">Link do YouTube ou Vimeo (opcional) <input type="url" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=..." disabled={busy} className="mt-2 block w-full rounded-lg border border-secondary/20 bg-background p-2 text-xs" /></label>
-         <label className="rounded-lg border border-secondary/20 bg-background p-3 text-sm sm:col-span-2">Ou substituir por arquivo no Supabase Storage (máx. 50 MB) <input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" disabled={busy} onChange={(event) => setReplacementVideo(event.target.files?.[0] || null)} className="mt-2 block w-full text-xs" /></label>
+         <label className="rounded-lg border border-secondary/20 bg-background p-3 text-sm sm:col-span-2">Ou substituir por arquivo no Cloudflare R2 (máx. 50 MB) <input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" disabled={busy} onChange={(event) => setReplacementVideo(event.target.files?.[0] || null)} className="mt-2 block w-full text-xs" /></label>
          <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="rounded-lg bg-primary px-4 py-3 text-sm font-bold text-[#ffdea5]">Salvar vídeo</button><button type="button" onClick={() => { setEditingVideo(null); setReplacementVideo(null); setVideoUrl(''); }} className="inline-flex items-center gap-1 rounded-lg border border-secondary/30 px-4 py-3 text-sm"><X size={15} />Cancelar</button></div>
         </form>}
       </section>}
@@ -893,10 +894,10 @@ export default function AdminManager(props: AdminManagerProps) {
       {activeSection === 'acessos' && props.isSuperAdmin && (
         <section className="rounded-2xl border border-secondary/15 bg-surface-container-low p-5 sm:p-7">
           <h2 className="mb-2 font-serif text-xl font-bold text-primary">Acessos administrativos</h2>
-          <p className="mb-4 text-xs text-on-surface-variant">Cadastre as permissões do colaborador aqui. A conta e o papel `curator` devem ser criados separadamente em Supabase Authentication; senhas não são armazenadas nesta tabela.</p>
+          <p className="mb-4 text-xs text-on-surface-variant">Cadastre as permissões do colaborador aqui. A conta `curator` deve ser criada pelo responsável técnico com o comando local do projeto; senhas não são armazenadas nesta tabela.</p>
           <form onSubmit={submitUser} className="grid gap-3 sm:grid-cols-2">
             <input required value={userName} onChange={(event) => setUserName(event.target.value)} placeholder="Nome do colaborador" className="rounded-lg border border-secondary/20 bg-background p-3 text-sm" />
-            <input required type="email" value={userEmail} onChange={(event) => setUserEmail(event.target.value)} placeholder="E-mail da conta Auth" className="rounded-lg border border-secondary/20 bg-background p-3 text-sm" />
+            <input required type="email" value={userEmail} onChange={(event) => setUserEmail(event.target.value)} placeholder="E-mail para login" className="rounded-lg border border-secondary/20 bg-background p-3 text-sm" />
             <select value={userRole} onChange={(event) => setUserRole(event.target.value as UserAccess['role'])} className="rounded-lg border border-secondary/20 bg-background p-3 text-sm">
               <option>Assistente de Acervo</option><option>Moderador de Vozes</option><option>Leitor Convidado</option><option>Curador-Chefe</option>
             </select>

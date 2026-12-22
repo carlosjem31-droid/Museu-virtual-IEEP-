@@ -3,7 +3,7 @@ import { Artifact, SiteImageSettings } from '../types';
 import { Search, SlidersHorizontal, BookOpen, Download, Copy, Check, FileText, Calendar, Building2, Tag, BookMarked, Eye, X, Users, Edit, Trash2, Save, Upload, ChevronLeft, ChevronRight, Plus, Trash, Volume2, VolumeX, Film } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { getEmbedUrl, getYoutubeThumbnail } from '../utils';
-import { VIDEO_BUCKET, supabase } from '../supabase';
+import { VIDEO_BUCKET, turso } from '../database';
 import { uploadImage } from '../storage';
 import { getSiteText } from '../siteContent';
 
@@ -1232,7 +1232,7 @@ export default function AcervoView({ artifacts, onAddArtifact, onUpdateArtifact,
                   setEditingArtifact(null);
                 }, 1500);
               } catch (err: any) {
-                setEditErrorMsg('Erro ao persistir no Supabase: ' + (err.message || String(err)));
+                setEditErrorMsg('Falha ao salvar no Turso: ' + (err.message || String(err)));
               }
             }} className="space-y-4 text-xs font-sans">
               
@@ -1468,16 +1468,17 @@ export default function AcervoView({ artifacts, onAddArtifact, onUpdateArtifact,
 
                             try {
                               if (isVid) {
-                                if (!supabase) throw new Error('Supabase não está configurado.');
+                                if (!turso) throw new Error('A conexão com o Turso não está configurada.');
                                 if (file.size > 50 * 1024 * 1024) throw new Error('O vídeo ultrapassa o limite de 50 MB.');
                                 if (!file.type.startsWith('video/')) throw new Error('Formato de vídeo não suportado.');
                                 const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
                                 const path = `acervo/${crypto.randomUUID()}.${extension}`;
-                                const { error } = await supabase.storage.from(VIDEO_BUCKET).upload(path, file, {
+                                const { data: uploaded, error } = await turso.storage.from(VIDEO_BUCKET).upload(path, file, {
                                   cacheControl: '3600', contentType: file.type, upsert: false
                                 });
                                 if (error) throw error;
-                                setEditImagesList((prev) => [...prev, supabase.storage.from(VIDEO_BUCKET).getPublicUrl(path).data.publicUrl]);
+                                if (!uploaded?.path) throw new Error('O armazenamento não retornou o endereço do vídeo.');
+                                setEditImagesList((prev) => [...prev, uploaded.path]);
                               } else if (file.type.startsWith('image/')) {
                                 const publicUrl = await uploadImage(file, 'acervo');
                                 setEditImagesList((prev) => [...prev, publicUrl]);
