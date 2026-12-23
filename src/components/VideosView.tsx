@@ -1,5 +1,5 @@
 import { Film } from 'lucide-react';
-import { SiteImageSettings, VideoEntry } from '../types';
+import { VideoEntry } from '../types';
 import { getSiteText } from '../siteContent';
 import { getEmbedUrl } from '../utils';
 
@@ -8,20 +8,19 @@ interface VideosViewProps {
   getVideoUrl: (path: string) => string;
   canManage?: boolean;
   onDelete?: (video: VideoEntry) => Promise<void>;
-  siteTexts?: SiteImageSettings;
 }
 
-export default function VideosView({ videos, getVideoUrl, canManage = false, onDelete, siteTexts = {} }: VideosViewProps) {
+export default function VideosView({ videos, getVideoUrl, canManage = false, onDelete }: VideosViewProps) {
   return (
     <section className="space-y-6">
       <header className="border-b border-secondary/15 pb-5 text-left">
-        <h1 className="font-serif text-3xl font-bold text-primary">{getSiteText(siteTexts, 'videos.title')}</h1>
-        <p className="mt-2 text-sm text-on-surface-variant">{getSiteText(siteTexts, 'videos.description')}</p>
+        <h1 className="font-serif text-3xl font-bold text-primary">{getSiteText('videos.title')}</h1>
+        <p className="mt-2 text-sm text-on-surface-variant">{getSiteText('videos.description')}</p>
       </header>
       {videos.length === 0 ? (
         <div className="rounded-2xl border border-secondary/15 bg-surface-container-low p-10 text-center text-sm text-on-surface-variant">
           <Film className="mx-auto mb-3 text-secondary" />
-          {getSiteText(siteTexts, 'videos.empty')}
+          {getSiteText('videos.empty')}
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2">

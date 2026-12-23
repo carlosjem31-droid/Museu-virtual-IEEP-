@@ -66,7 +66,6 @@ async function main() {
     `CREATE TABLE IF NOT EXISTS acessos_administrativos (id TEXT PRIMARY KEY, nome TEXT NOT NULL, email TEXT NOT NULL, funcao TEXT NOT NULL, permissoes TEXT NOT NULL DEFAULT '[]', situacao TEXT NOT NULL, ultimo_acesso TEXT NOT NULL DEFAULT '')`,
     `CREATE TABLE IF NOT EXISTS artefatos_acervo (id TEXT PRIMARY KEY, dados TEXT NOT NULL, atualizado_em TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS configuracoes_site (chave TEXT PRIMARY KEY, valor TEXT NOT NULL, publico INTEGER NOT NULL DEFAULT 0, atualizado_em TEXT NOT NULL)`,
-    `CREATE TABLE IF NOT EXISTS conteudos_textuais_site (chave TEXT PRIMARY KEY, valor TEXT NOT NULL, atualizado_em TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS depoimentos (id TEXT PRIMARY KEY, autor TEXT NOT NULL, vinculo_com_ieep TEXT NOT NULL, relato TEXT NOT NULL, situacao TEXT NOT NULL DEFAULT 'pending', data_registro TEXT NOT NULL, criado_em TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS diretores_historicos (id TEXT PRIMARY KEY, nome TEXT NOT NULL, periodo TEXT NOT NULL DEFAULT '', biografia TEXT NOT NULL DEFAULT '', imagem TEXT NOT NULL DEFAULT '')`,
     `CREATE TABLE IF NOT EXISTS marcos_historicos (id TEXT PRIMARY KEY, ano TEXT NOT NULL, titulo TEXT NOT NULL, etiqueta TEXT NOT NULL DEFAULT '', descricao TEXT NOT NULL, imagem TEXT NOT NULL DEFAULT '', citacao TEXT NOT NULL DEFAULT '', ordem INTEGER NOT NULL DEFAULT 0, legenda_imagem TEXT NOT NULL DEFAULT '')`,
@@ -82,7 +81,6 @@ async function main() {
     'acessos_administrativos',
     'artefatos_acervo',
     'configuracoes_site',
-    'conteudos_textuais_site',
     'depoimentos',
     'diretores_historicos',
     'marcos_historicos',
@@ -109,9 +107,6 @@ async function main() {
       } else if (table === 'configuracoes_site') {
         statement = `INSERT OR REPLACE INTO configuracoes_site (chave,valor,publico,atualizado_em) VALUES (?,?,?,?)`;
         args = [text(row.chave), jsonText(row.valor), booleanValue(row.publico), text(row.atualizado_em)];
-      } else if (table === 'conteudos_textuais_site') {
-        statement = `INSERT OR REPLACE INTO conteudos_textuais_site (chave,valor,atualizado_em) VALUES (?,?,?)`;
-        args = [text(row.chave), text(row.valor), text(row.atualizado_em)];
       } else if (table === 'depoimentos') {
         statement = `INSERT OR REPLACE INTO depoimentos (id,autor,vinculo_com_ieep,relato,situacao,data_registro,criado_em) VALUES (?,?,?,?,?,?,?)`;
         args = [text(row.id), text(row.autor), text(row.vinculo_com_ieep), text(row.relato), text(row.situacao), text(row.data_registro), text(row.criado_em)];

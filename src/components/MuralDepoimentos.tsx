@@ -6,10 +6,9 @@ import { getSiteText } from '../siteContent';
 interface MuralDepoimentosProps {
   testimonials: Testimonial[];
   onSubmitDepoimento: (author: string, tag: string, quote: string) => void | Promise<void>;
-  siteTexts?: Record<string, string>;
 }
 
-export default function MuralDepoimentos({ testimonials, onSubmitDepoimento, siteTexts = {} }: MuralDepoimentosProps) {
+export default function MuralDepoimentos({ testimonials, onSubmitDepoimento }: MuralDepoimentosProps) {
   const [author, setAuthor] = useState('');
   const [tag, setTag] = useState('');
   const [quote, setQuote] = useState('');
@@ -18,7 +17,7 @@ export default function MuralDepoimentos({ testimonials, onSubmitDepoimento, sit
 
   // Focus only on approved testimonials for the general public
   const approvedTestimonials = testimonials.filter((t) => t.status === 'approved');
-  const text = (key: string) => getSiteText(siteTexts, key);
+  const text = (key: string) => getSiteText(key);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

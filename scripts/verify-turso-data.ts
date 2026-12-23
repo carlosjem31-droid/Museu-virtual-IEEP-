@@ -7,7 +7,6 @@ const tables = [
   'acessos_administrativos',
   'artefatos_acervo',
   'configuracoes_site',
-  'conteudos_textuais_site',
   'depoimentos',
   'diretores_historicos',
   'marcos_historicos',

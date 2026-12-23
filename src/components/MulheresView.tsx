@@ -4,11 +4,11 @@ import { HISTORICAL_WOMEN, HistoricalWoman } from '../data';
 import { Award, BookOpen, Calendar, Search, Sparkles, Filter, X, Quote, Heart, ArrowLeft } from 'lucide-react';
 import { getSiteText } from '../siteContent';
 
-export default function MulheresView({ women = HISTORICAL_WOMEN, bannerImage, siteTexts = {} }: { women?: HistoricalWoman[]; bannerImage?: string; siteTexts?: Record<string, string> }) {
+export default function MulheresView({ women = HISTORICAL_WOMEN, bannerImage }: { women?: HistoricalWoman[]; bannerImage?: string }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEra, setSelectedEra] = useState<string>('all');
   const [selectedWoman, setSelectedWoman] = useState<HistoricalWoman | null>(null);
-  const text = (key: string) => getSiteText(siteTexts, key);
+  const text = (key: string) => getSiteText(key);
 
   // Active filter options
   const eras = ['all', ...new Set(women.map((woman) => woman.era).filter(Boolean))];

@@ -1,5 +1,5 @@
 -- Habilita eventos em tempo real para as tabelas consumidas pelo projeto final.
--- Execute os scripts de tabelas, incluindo textos-institucionais-superadmin.sql, antes deste arquivo.
+-- Execute os scripts de tabelas antes deste arquivo.
 create table if not exists public.site_content_revision (
   id boolean primary key default true check (id),
   updated_at timestamptz not null default now()
@@ -81,7 +81,6 @@ declare
     'videos_acervo',
     'projeto_visibilidade',
     'configuracoes_site',
-    'conteudos_textuais_site',
     'acessos_administrativos'
   ];
 begin
@@ -117,7 +116,6 @@ begin
     'videos_acervo',
     'projeto_visibilidade',
     'configuracoes_site',
-    'conteudos_textuais_site',
     'acessos_administrativos'
   ] loop
     execute format('drop trigger if exists notify_site_change on public.%I', tabela);

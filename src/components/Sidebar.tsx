@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SiteImageSettings, ViewName } from '../types';
+import { ViewName } from '../types';
 import { BookOpen, Map, Landmark, Clock, Heart, Menu, X, Award, Users, Film, LockKeyhole } from 'lucide-react';
 import { getSiteText } from '../siteContent';
 
@@ -9,10 +9,9 @@ interface SidebarProps {
   isSidebarOpen: boolean;
   setIsSidebarOpen: (open: boolean) => void;
   logoImage?: string;
-  siteTexts?: SiteImageSettings;
 }
 
-export default function Sidebar({ currentView, onViewChange, isSidebarOpen, setIsSidebarOpen, logoImage, siteTexts = {} }: SidebarProps) {
+export default function Sidebar({ currentView, onViewChange, isSidebarOpen, setIsSidebarOpen, logoImage }: SidebarProps) {
   const [fontScale, setFontScale] = useState(() => {
     const savedScale = window.localStorage.getItem('museum-font-scale');
     return savedScale === '0' || savedScale === '2' ? Number(savedScale) : 1;
@@ -74,10 +73,10 @@ export default function Sidebar({ currentView, onViewChange, isSidebarOpen, setI
           )}
 
           <h2 className="font-serif font-semibold text-lg text-primary tracking-wide text-center uppercase">
-            {getSiteText(siteTexts, 'sidebar.brand')}
+            {getSiteText('sidebar.brand')}
           </h2>
           <span className="text-[10px] uppercase tracking-widest text-[#775a19] font-semibold mt-1 flex items-center gap-1">
-            <Award size={10} className="stroke-[2.5]" /> {getSiteText(siteTexts, 'sidebar.tagline')}
+            <Award size={10} className="stroke-[2.5]" /> {getSiteText('sidebar.tagline')}
           </span>
           <div className="absolute bottom-0 w-36 h-1 border-b border-dashed border-secondary/20"></div>
         </div>
@@ -109,10 +108,10 @@ export default function Sidebar({ currentView, onViewChange, isSidebarOpen, setI
                 />
                 <div className="overflow-hidden">
                   <p className="font-serif font-medium text-sm text-on-surface group-hover:text-primary">
-                    {getSiteText(siteTexts, `sidebar.nav.${item.key}.label`)}
+                    {getSiteText(`sidebar.nav.${item.key}.label`)}
                   </p>
                   <p className="text-[11px] text-outline truncate block">
-                    {getSiteText(siteTexts, `sidebar.nav.${item.key}.description`)}
+                    {getSiteText(`sidebar.nav.${item.key}.description`)}
                   </p>
                 </div>
               </button>
@@ -160,10 +159,10 @@ export default function Sidebar({ currentView, onViewChange, isSidebarOpen, setI
             </span>
           </div>
           <p className="text-[10px] font-mono uppercase tracking-widest text-[#775a19] text-center font-bold">
-            {getSiteText(siteTexts, 'sidebar.footer.institution')}
+            {getSiteText('sidebar.footer.institution')}
           </p>
           <p className="text-[9px] font-mono text-on-surface-variant text-center mt-1">
-            {getSiteText(siteTexts, 'sidebar.footer.foundation')}
+            {getSiteText('sidebar.footer.foundation')}
           </p>
           <button
             type="button"

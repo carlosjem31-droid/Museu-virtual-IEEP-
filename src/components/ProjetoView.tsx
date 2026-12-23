@@ -28,14 +28,12 @@ function getVimeoEmbedUrl(url: string): string | null {
 
 export default function ProjetoView({
   systemImages = {},
-  visibilityItems = [],
-  siteTexts = {}
+  visibilityItems = []
 }: {
   systemImages?: SiteImageSettings;
   visibilityItems?: ProjectVisibilityItem[];
-  siteTexts?: SiteImageSettings;
 }) {
-  const text = (key: string) => getSiteText(siteTexts, key);
+  const text = (key: string) => getSiteText(key);
   const participatingStudents = text('projeto.students.list').split(/\r?\n/).map((name) => name.trim()).filter(Boolean);
 
   return (

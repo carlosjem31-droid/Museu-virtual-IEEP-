@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Artifact, SiteImageSettings } from '../types';
+import { Artifact } from '../types';
 import { Search, SlidersHorizontal, BookOpen, Download, Copy, Check, FileText, Calendar, Building2, Tag, BookMarked, Eye, X, Users, Edit, Trash2, Save, Upload, ChevronLeft, ChevronRight, Plus, Trash, Volume2, VolumeX, Film } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import { getEmbedUrl, getYoutubeThumbnail } from '../utils';
@@ -12,7 +12,6 @@ interface AcervoViewProps {
   onAddArtifact?: (artifact: Artifact) => Promise<void>;
   onUpdateArtifact?: (id: string, updatedFields: Partial<Artifact>) => Promise<void>;
   onDeleteArtifact?: (id: string) => Promise<void>;
-  siteTexts?: SiteImageSettings;
 }
 
 const ARTIFACT_CODE_PREFIXES: Record<Artifact['type'], string> = {
@@ -39,7 +38,7 @@ function generateArtifactCode(artifacts: Artifact[], type: Artifact['type']) {
   return `${prefix}-${String(nextSequence).padStart(3, '0')}-IEEP`;
 }
 
-export default function AcervoView({ artifacts, onAddArtifact, onUpdateArtifact, onDeleteArtifact, siteTexts = {} }: AcervoViewProps) {
+export default function AcervoView({ artifacts, onAddArtifact, onUpdateArtifact, onDeleteArtifact }: AcervoViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'fotos' | 'videos' | 'documentos'>('all');
   const [selectedDecade, setSelectedDecade] = useState<string>('all');
@@ -158,7 +157,7 @@ export default function AcervoView({ artifacts, onAddArtifact, onUpdateArtifact,
   const [editSuccessMsg, setEditSuccessMsg] = useState('');
   const [editErrorMsg, setEditErrorMsg] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const text = (key: string) => getSiteText(siteTexts, key);
+  const text = (key: string) => getSiteText(key);
 
   // Reset slider index ONLY when the selected artifact ID changes (so edits don't force-reset visual index to 0)
   useEffect(() => {

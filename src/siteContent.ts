@@ -237,6 +237,6 @@ export const SITE_TEXT_DEFAULTS: Record<string, string> = Object.fromEntries(
   SITE_TEXT_FIELDS.map(({ key, defaultValue }) => [key, defaultValue])
 );
 
-export function getSiteText(overrides: Record<string, string>, key: string): string {
-  return overrides[key] ?? SITE_TEXT_DEFAULTS[key] ?? '';
+export function getSiteText(key: string): string {
+  return SITE_TEXT_DEFAULTS[key] ?? '';
 }

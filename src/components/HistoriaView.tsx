@@ -5,7 +5,7 @@ import { Milestone, SiteImageSettings } from '../types';
 import { Calendar, ChevronRight, ChevronLeft, MapPin, Quote, Sparkles, BookOpen } from 'lucide-react';
 import { getSiteText } from '../siteContent';
 
-export default function HistoriaView({ milestones = TIMELINE_MILESTONES, systemImages = {}, siteTexts = {} }: { milestones?: Milestone[]; systemImages?: SiteImageSettings; siteTexts?: SiteImageSettings }) {
+export default function HistoriaView({ milestones = TIMELINE_MILESTONES, systemImages = {} }: { milestones?: Milestone[]; systemImages?: SiteImageSettings }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const timelineScrollerRef = useRef<HTMLDivElement>(null);
   const timelineItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -14,7 +14,7 @@ export default function HistoriaView({ milestones = TIMELINE_MILESTONES, systemI
   const activeMilestoneImage = activeMilestone.img || systemImages[`historia.${activeMilestone.year}`] || '';
   const timelineTitle = systemImages['historia.titulo'] || TIMELINE_PRESENTATION_DEFAULTS.title;
   const timelineSubtitle = systemImages['historia.subtitulo'] || TIMELINE_PRESENTATION_DEFAULTS.subtitle;
-  const text = (key: string) => getSiteText(siteTexts, key);
+  const text = (key: string) => getSiteText(key);
 
   useEffect(() => {
     const scroller = timelineScrollerRef.current;

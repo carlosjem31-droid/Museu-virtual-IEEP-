@@ -7,7 +7,7 @@ import { getSiteText } from '../siteContent';
 // Ative novamente quando o chat IA estiver disponível para os visitantes.
 const AI_CHAT_ENABLED = false;
 
-export default function VisitaView({ rooms = VIRTUAL_ROOMS, systemImages = {}, siteTexts = {} }: { rooms?: VirtualRoom[]; systemImages?: SiteImageSettings; siteTexts?: SiteImageSettings }) {
+export default function VisitaView({ rooms = VIRTUAL_ROOMS, systemImages = {} }: { rooms?: VirtualRoom[]; systemImages?: SiteImageSettings }) {
   const [activeRoomId, setActiveRoomId] = useState('vr-1');
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [narrationProgress, setNarrationProgress] = useState('');
@@ -29,7 +29,7 @@ export default function VisitaView({ rooms = VIRTUAL_ROOMS, systemImages = {}, s
 
   const activeRoom = rooms.find((r) => r.id === activeRoomId) || rooms[0];
   const activeRoomImage = systemImages[`visita.${activeRoom.id}`] || activeRoom.image || '';
-  const text = (key: string) => getSiteText(siteTexts, key);
+  const text = (key: string) => getSiteText(key);
   const textLines = (key: string) => text(key).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
   const ambientFunFacts: Record<string, string[]> = {

@@ -24,7 +24,6 @@ const tableDefinitions: Record<string, { columns: string[]; primaryKey: string[]
     jsonColumns: ['valor'],
     booleanColumns: ['publico']
   },
-  conteudos_textuais_site: { columns: ['chave', 'valor', 'atualizado_em'], primaryKey: ['chave'] },
   depoimentos: { columns: ['id', 'autor', 'vinculo_com_ieep', 'relato', 'situacao', 'data_registro', 'criado_em'], primaryKey: ['id'] },
   diretores_historicos: { columns: ['id', 'nome', 'periodo', 'biografia', 'imagem'], primaryKey: ['id'] },
   marcos_historicos: { columns: ['id', 'ano', 'titulo', 'etiqueta', 'descricao', 'imagem', 'citacao', 'ordem', 'legenda_imagem'], primaryKey: ['id'] },
@@ -54,7 +53,6 @@ const publicReadTables = new Set([
   'videos_acervo',
   'projeto_visibilidade',
   'configuracoes_site',
-  'conteudos_textuais_site'
 ]);
 
 function sendError(res: Response, status: number, message: string) {
@@ -267,7 +265,7 @@ export async function handleDataApi(req: Request, res: Response) {
           const now = new Date().toISOString();
           if (table === 'videos_acervo' && !row.id) row.id = randomUUID();
           if (['depoimentos', 'projeto_visibilidade', 'videos_acervo'].includes(table) && !row.criado_em) row.criado_em = now;
-          if (['artefatos_acervo', 'configuracoes_site', 'conteudos_textuais_site', 'projeto_visibilidade'].includes(table) && !row.atualizado_em) row.atualizado_em = now;
+          if (['artefatos_acervo', 'configuracoes_site', 'projeto_visibilidade'].includes(table) && !row.atualizado_em) row.atualizado_em = now;
           if (table === 'site_content_revision' && !row.id) row.id = true;
           if (table === 'site_content_revision' && !row.updated_at) row.updated_at = now;
           if (table === 'acessos_administrativos' && !row.ultimo_acesso) row.ultimo_acesso = '';

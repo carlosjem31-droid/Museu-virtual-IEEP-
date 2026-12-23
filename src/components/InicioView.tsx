@@ -12,7 +12,6 @@ interface InicioViewProps {
   directorBio?: string;
   directors?: HistoricalDirector[];
   systemImages?: SiteImageSettings;
-  siteTexts?: SiteImageSettings;
 }
 
 export default function InicioView({ 
@@ -21,11 +20,10 @@ export default function InicioView({
   directorTitle = CURRENT_DIRECTOR_DEFAULTS.title,
   directorBio = CURRENT_DIRECTOR_DEFAULTS.bio,
   directors = HISTORICAL_DIRECTORS,
-  systemImages = {},
-  siteTexts = {}
+  systemImages = {}
 }: InicioViewProps) {
   const [activeSlide, setActiveSlide] = useState(0);
-  const text = (key: string) => getSiteText(siteTexts, key);
+  const text = (key: string) => getSiteText(key);
 
   const heroSlides = [
     {

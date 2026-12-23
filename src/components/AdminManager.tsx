@@ -4,7 +4,6 @@ import { HistoricalDirector, Milestone, ProjectVisibilityItem, SiteImageSettings
 import { VIDEO_BUCKET, turso } from '../database';
 import { uploadImage } from '../storage';
 import { Pencil, Trash2, X } from 'lucide-react';
-import { SITE_TEXT_DEFAULTS, SITE_TEXT_FIELDS } from '../siteContent';
 import { getEmbedUrl } from '../utils';
 
 const IMAGE_SLOTS = [
@@ -17,7 +16,7 @@ const IMAGE_SLOTS = [
   ['sidebar.logo', 'Menu — brasão/logo']
 ] as const;
 
-type AdminSection = 'menu' | 'diretor-atual' | 'diretores' | 'linha-do-tempo' | 'mulheres' | 'imagens' | 'videos' | 'visibilidade-projeto' | 'biblioteca-imagens' | 'depoimentos' | 'acessos' | 'textos-site' | 'importar';
+type AdminSection = 'menu' | 'diretor-atual' | 'diretores' | 'linha-do-tempo' | 'mulheres' | 'imagens' | 'videos' | 'visibilidade-projeto' | 'biblioteca-imagens' | 'depoimentos' | 'acessos' | 'importar';
 
 interface AdminManagerProps {
   women: HistoricalWoman[];
@@ -30,7 +29,6 @@ interface AdminManagerProps {
   testimonialsLoaded: boolean;
   projectVisibilityItems: ProjectVisibilityItem[];
   userAccessList: UserAccess[];
-  siteTexts: SiteImageSettings;
   isSuperAdmin: boolean;
   canEditContent: boolean;
   canAddArtifacts: boolean;
@@ -47,7 +45,6 @@ interface AdminManagerProps {
   onFindUnusedImages: () => Promise<UnusedImageFile[]>;
   onDeleteUnusedImage: (bucket: UnusedImageStorage, path: string) => Promise<void>;
   onSaveTimelinePresentation: (title: string, subtitle: string) => Promise<void>;
-  onSaveSiteTexts: (values: SiteImageSettings) => Promise<void>;
   onReload: () => Promise<void>;
   onSaveVideo: (video: Omit<VideoEntry, 'id' | 'created_at'>) => Promise<void>;
   onUpdateVideo: (video: VideoEntry, fields: { title: string; description: string; replacement?: File; externalUrl?: string }) => Promise<void>;
@@ -90,9 +87,6 @@ export default function AdminManager(props: AdminManagerProps) {
   const [unusedImages, setUnusedImages] = useState<UnusedImageFile[] | null>(null);
   const [timelineTitle, setTimelineTitle] = useState(TIMELINE_PRESENTATION_DEFAULTS.title);
   const [timelineSubtitle, setTimelineSubtitle] = useState(TIMELINE_PRESENTATION_DEFAULTS.subtitle);
-  const [siteTextDraft, setSiteTextDraft] = useState<SiteImageSettings>(() => Object.fromEntries(
-    SITE_TEXT_FIELDS.map(({ key, defaultValue }) => [key, props.siteTexts[key] ?? defaultValue])
-  ));
   const [userName, setUserName] = useState('');
   const [userEmail, setUserEmail] = useState('');
   const [userRole, setUserRole] = useState<UserAccess['role']>('Assistente de Acervo');
@@ -127,12 +121,6 @@ export default function AdminManager(props: AdminManagerProps) {
     setTimelineTitle(props.images['historia.titulo'] || TIMELINE_PRESENTATION_DEFAULTS.title);
     setTimelineSubtitle(props.images['historia.subtitulo'] || TIMELINE_PRESENTATION_DEFAULTS.subtitle);
   }, [props.images['historia.titulo'], props.images['historia.subtitulo']]);
-
-  useEffect(() => {
-    setSiteTextDraft(Object.fromEntries(
-      SITE_TEXT_FIELDS.map(({ key, defaultValue }) => [key, props.siteTexts[key] ?? defaultValue])
-    ));
-  }, [props.siteTexts]);
 
   const run = async (action: () => Promise<void>, successMessage: string) => {
     setBusy(true);
@@ -419,7 +407,6 @@ export default function AdminManager(props: AdminManagerProps) {
         <nav aria-label="Opções de administração" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {[
             { id: 'diretor-atual' as const, label: 'Diretor atual', description: 'Nome, cargo, biografia e foto', visible: props.isSuperAdmin },
-            { id: 'textos-site' as const, label: 'Textos do site', description: 'Editar os textos fixos organizados por página', visible: props.isSuperAdmin },
             { id: 'diretores' as const, label: 'Diretores históricos', description: 'Editar a galeria de gestores', visible: props.canEditContent },
             { id: 'linha-do-tempo' as const, label: 'Linha do tempo', description: 'Editar textos, fotos e destaques', visible: props.isSuperAdmin },
             { id: 'mulheres' as const, label: 'Mulheres Iepeanas', description: 'Cadastrar e editar biografias', visible: props.canEditContent },
@@ -821,74 +808,6 @@ export default function AdminManager(props: AdminManagerProps) {
          <label className="rounded-lg border border-secondary/20 bg-background p-3 text-sm sm:col-span-2">Ou substituir por arquivo no Cloudflare R2 (máx. 50 MB) <input type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" disabled={busy} onChange={(event) => setReplacementVideo(event.target.files?.[0] || null)} className="mt-2 block w-full text-xs" /></label>
          <div className="flex gap-2 sm:col-span-2"><button disabled={busy} className="rounded-lg bg-primary px-4 py-3 text-sm font-bold text-[#ffdea5]">Salvar vídeo</button><button type="button" onClick={() => { setEditingVideo(null); setReplacementVideo(null); setVideoUrl(''); }} className="inline-flex items-center gap-1 rounded-lg border border-secondary/30 px-4 py-3 text-sm"><X size={15} />Cancelar</button></div>
         </form>}
-      </section>}
-
-      {activeSection === 'textos-site' && props.isSuperAdmin && <section className="rounded-2xl border border-secondary/15 bg-surface-container-low p-5 sm:p-7">
-        <div className="mb-6">
-          <h2 className="font-serif text-xl font-bold text-primary">Editor de textos institucionais</h2>
-          <p className="mt-2 max-w-4xl text-sm leading-relaxed text-on-surface-variant">
-            Edite os textos fixos exibidos nas páginas públicas. Biografias, marcos históricos, salas virtuais, vídeos e itens do acervo continuam sendo gerenciados nas áreas próprias. As alterações são publicadas no site após salvar.
-          </p>
-          <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
-            Esta ferramenta altera somente conteúdo textual, não código nem HTML. Para ocultar um texto, apague o campo e salve. Use “Restaurar padrão” para recuperar o texto original de cada campo.
-          </p>
-        </div>
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-on-surface-variant">{SITE_TEXT_FIELDS.length} campos organizados em {new Set(SITE_TEXT_FIELDS.map((field) => field.section)).size} seções.</p>
-          <button type="button" disabled={busy} onClick={() => setSiteTextDraft({ ...SITE_TEXT_DEFAULTS })} className="rounded-lg border border-secondary/30 px-3 py-2 text-xs font-semibold disabled:opacity-50">
-            Restaurar todos os padrões
-          </button>
-        </div>
-        <form onSubmit={(event) => {
-          event.preventDefault();
-          void run(() => props.onSaveSiteTexts(siteTextDraft), 'Textos do site salvos e publicados.');
-        }} className="space-y-5">
-          {[...new Set(SITE_TEXT_FIELDS.map((field) => field.section))].map((section) => {
-            const fields = SITE_TEXT_FIELDS.filter((field) => field.section === section);
-            return (
-              <fieldset key={section} className="space-y-4 rounded-xl border border-secondary/15 bg-background p-4 sm:p-5">
-                <legend className="px-2 font-serif text-lg font-bold text-primary">{section}</legend>
-                {fields.map((field) => (
-                  <div key={field.key} className="space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label htmlFor={`site-text-${field.key}`} className="text-xs font-semibold text-primary">{field.label}</label>
-                      <button type="button" disabled={busy} onClick={() => setSiteTextDraft((current) => ({ ...current, [field.key]: field.defaultValue }))} className="text-[10px] font-semibold text-secondary hover:underline disabled:opacity-50">
-                        Restaurar padrão
-                      </button>
-                    </div>
-                    {field.rows === 1 ? (
-                      <input
-                        id={`site-text-${field.key}`}
-                        value={siteTextDraft[field.key] ?? ''}
-                        maxLength={20000}
-                        disabled={busy}
-                        onChange={(event) => setSiteTextDraft((current) => ({ ...current, [field.key]: event.target.value }))}
-                        className="w-full rounded-lg border border-secondary/20 bg-surface-container-lowest p-3 text-sm"
-                      />
-                    ) : (
-                      <textarea
-                        id={`site-text-${field.key}`}
-                        value={siteTextDraft[field.key] ?? ''}
-                        maxLength={20000}
-                        rows={field.rows || 4}
-                        disabled={busy}
-                        onChange={(event) => setSiteTextDraft((current) => ({ ...current, [field.key]: event.target.value }))}
-                        className="w-full rounded-lg border border-secondary/20 bg-surface-container-lowest p-3 text-sm leading-relaxed"
-                      />
-                    )}
-                    <details className="text-[10px] text-outline">
-                      <summary className="cursor-pointer select-none">Ver texto padrão</summary>
-                      <p className="mt-1 whitespace-pre-wrap rounded bg-surface-container-low p-2">{field.defaultValue || '(vazio)'}</p>
-                    </details>
-                  </div>
-                ))}
-              </fieldset>
-            );
-          })}
-          <button disabled={busy} className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-bold text-[#ffdea5] disabled:opacity-50">
-            {busy ? 'Salvando textos…' : 'Salvar e publicar todos os textos'}
-          </button>
-        </form>
       </section>}
 
       {activeSection === 'acessos' && props.isSuperAdmin && (

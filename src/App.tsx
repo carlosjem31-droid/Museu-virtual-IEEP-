@@ -18,7 +18,7 @@ import AdminLogin from './components/AdminLogin';
 import PasswordSetupView from './components/PasswordSetupView';
 import AdminManager from './components/AdminManager';
 import VideosView from './components/VideosView';
-import { SITE_TEXT_FIELDS } from './siteContent';
+import { getSiteText } from './siteContent';
 import { getEmbedUrl } from './utils';
 
 type WomanRow = { id: string; nome: string; atuacao: string; periodo: string; biografia: string; imagem: string };
@@ -103,7 +103,6 @@ export default function App() {
   const [projectVisibilityItems, setProjectVisibilityItems] = useState<ProjectVisibilityItem[]>([]);
   const [userAccessList, setUserAccessList] = useState<UserAccess[]>([]);
   const [systemImages, setSystemImages] = useState<SiteImageSettings>({});
-  const [siteTexts, setSiteTexts] = useState<SiteImageSettings>({});
   const [dataError, setDataError] = useState('');
   const [realtimeError, setRealtimeError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -204,13 +203,12 @@ export default function App() {
       turso.from('diretores_historicos').select('*'),
       turso.from('videos_acervo').select('id,titulo,descricao,caminho_arquivo,criado_em').order('criado_em', { ascending: false }),
       turso.from('projeto_visibilidade').select('id,titulo,legenda,tipo_midia,url,imagem_url,data_acontecimento,ordem,ativo').order('ordem').order('data_acontecimento', { ascending: false }),
-      turso.from('configuracoes_site').select('chave,valor').eq('publico', true),
-      turso.from('conteudos_textuais_site').select('chave,valor')
+      turso.from('configuracoes_site').select('chave,valor').eq('publico', true)
     ]);
     const errors = results.flatMap((result) => result.error ? [result.error.message] : []);
     if (errors.length) setDataError(`Falha ao carregar dados do Turso: ${errors.join(' | ')}`);
     else setDataError('');
-    const [artifactResult, testimonialResult, womanResult, milestoneResult, roomResult, directorResult, videoResult, visibilityResult, imageResult, textResult] = results;
+    const [artifactResult, testimonialResult, womanResult, milestoneResult, roomResult, directorResult, videoResult, visibilityResult, imageResult] = results;
     if (!artifactResult.error) setArtifacts((artifactResult.data || []).map((row) => mapArtifact(row as { id: string; dados: Artifact })));
     if (!testimonialResult.error) {
       setTestimonials((testimonialResult.data || []).map((row) => ({
@@ -241,7 +239,6 @@ export default function App() {
       active: Boolean(row.ativo)
     })));
     if (!imageResult.error) setSystemImages(Object.fromEntries((imageResult.data || []).map((row) => [row.chave, String(row.valor)])));
-    if (!textResult.error) setSiteTexts(Object.fromEntries((textResult.data || []).map((row) => [row.chave, String(row.valor)])));
     } finally {
       dataLoadInFlight.current = false;
       if (dataReloadRequested.current) {
@@ -288,7 +285,6 @@ export default function App() {
       'videos_acervo',
       'projeto_visibilidade',
       'configuracoes_site',
-      'conteudos_textuais_site',
       'site_content_revision'
     ];
     const channel = turso.channel('museu-digital-public-data');
@@ -465,14 +461,6 @@ export default function App() {
     );
     if (error) throw error;
     setSystemImages((current) => ({ ...current, ...values }));
-  };
-  const saveSiteTexts = async (values: SiteImageSettings) => {
-    if (!turso) throw new Error('A conexão com o Turso não está configurada.');
-    if (!isSuperAdmin) throw new Error('Somente a superadmin pode editar os textos institucionais.');
-    const rows = SITE_TEXT_FIELDS.map(({ key }) => ({ chave: key, valor: values[key] ?? '' }));
-    const { error } = await turso.from('conteudos_textuais_site').upsert(rows, { onConflict: 'chave' });
-    if (error) throw error;
-    setSiteTexts(Object.fromEntries(rows.map(({ chave, valor }) => [chave, valor])));
   };
   const saveDirectorProfile = async (profile: { name: string; role: string; title: string; bio: string; image: string }) => {
     if (!turso) throw new Error('A conexão com o Turso não está configurada.');
@@ -894,22 +882,21 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-background text-[#1b1c19] flex font-sans leading-normal overflow-x-hidden">
-      <Sidebar currentView={view} onViewChange={setView} isSidebarOpen={sidebarOpen} setIsSidebarOpen={setSidebarOpen} logoImage={systemImages['sidebar.logo']} siteTexts={siteTexts} />
+      <Sidebar currentView={view} onViewChange={setView} isSidebarOpen={sidebarOpen} setIsSidebarOpen={setSidebarOpen} logoImage={systemImages['sidebar.logo']} />
       <div className="min-w-0 flex-1 md:pl-72">
         <main className="mx-auto w-full max-w-7xl flex-1 space-y-12 p-4 sm:p-8 lg:p-12">
           {view !== 'painel' && mobileSectionNavigation}
           {dataError && <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{dataError}</p>}
           {realtimeError && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">As alterações são atualizadas periodicamente; se não aparecerem, atualize a página.</p>}
-          {view === 'inicio' && <div className="space-y-12"><InicioView onNavigateToAcervo={() => setView('acervo')} onNavigateToVisita={() => setView('visita')} directors={directors} systemImages={systemImages} siteTexts={siteTexts} directorTitle={systemImages['diretor.atual.titulo'] || CURRENT_DIRECTOR_DEFAULTS.title} directorBio={systemImages['diretor.atual.biografia'] || CURRENT_DIRECTOR_DEFAULTS.bio} /><MuralDepoimentos testimonials={testimonials} onSubmitDepoimento={submitTestimonial} siteTexts={siteTexts} /></div>}
-          {view === 'acervo' && <AcervoView artifacts={artifacts} siteTexts={siteTexts} onAddArtifact={canAddArtifacts ? addArtifact : undefined} onUpdateArtifact={canEditCollection ? updateArtifact : undefined} onDeleteArtifact={canEditCollection ? deleteArtifact : undefined} />}
-          {view === 'historia' && <HistoriaView milestones={milestones} systemImages={systemImages} siteTexts={siteTexts} />}
-          {view === 'mulheres' && <MulheresView women={women} bannerImage={systemImages['mulheres.banner']} siteTexts={siteTexts} />}
-          {view === 'videos' && <VideosView videos={videos} getVideoUrl={(path) => getEmbedUrl(path).isEmbed ? path : turso?.storage.from(VIDEO_BUCKET).getPublicUrl(path).data.publicUrl || path} canManage={canEditCollection} onDelete={canEditCollection ? deleteVideo : undefined} siteTexts={siteTexts} />}
-          {view === 'visita' && <VisitaView rooms={rooms} systemImages={systemImages} siteTexts={siteTexts} />}
+          {view === 'inicio' && <div className="space-y-12"><InicioView onNavigateToAcervo={() => setView('acervo')} onNavigateToVisita={() => setView('visita')} directors={directors} systemImages={systemImages} directorTitle={systemImages['diretor.atual.titulo'] || CURRENT_DIRECTOR_DEFAULTS.title} directorBio={systemImages['diretor.atual.biografia'] || CURRENT_DIRECTOR_DEFAULTS.bio} /><MuralDepoimentos testimonials={testimonials} onSubmitDepoimento={submitTestimonial} /></div>}
+          {view === 'acervo' && <AcervoView artifacts={artifacts} onAddArtifact={canAddArtifacts ? addArtifact : undefined} onUpdateArtifact={canEditCollection ? updateArtifact : undefined} onDeleteArtifact={canEditCollection ? deleteArtifact : undefined} />}
+          {view === 'historia' && <HistoriaView milestones={milestones} systemImages={systemImages} />}
+          {view === 'mulheres' && <MulheresView women={women} bannerImage={systemImages['mulheres.banner']} />}
+          {view === 'videos' && <VideosView videos={videos} getVideoUrl={(path) => getEmbedUrl(path).isEmbed ? path : turso?.storage.from(VIDEO_BUCKET).getPublicUrl(path).data.publicUrl || path} canManage={canEditCollection} onDelete={canEditCollection ? deleteVideo : undefined} />}
+          {view === 'visita' && <VisitaView rooms={rooms} systemImages={systemImages} />}
           {view === 'projeto' && (
             <ProjetoView
               systemImages={systemImages}
-              siteTexts={siteTexts}
               visibilityItems={projectVisibilityItems.filter((item) => item.active)}
             />
           )}
@@ -921,7 +908,7 @@ export default function App() {
                     <div className="flex items-center gap-2 text-sm text-primary"><ShieldCheck size={18} />Sessão administrativa · {session?.user.email}{isSuperAdmin && <span className="rounded-full bg-secondary/15 px-2 py-1 text-[10px] font-bold">SUPERADMIN</span>}</div>
                     <button type="button" onClick={() => void handleSignOut()} className="rounded-lg border border-secondary/25 px-3 py-2 text-xs font-semibold">Sair</button>
                   </div>
-                  <AdminManager women={women} images={systemImages} videos={videos} rooms={rooms} directors={directors} milestones={milestones} testimonials={testimonials} testimonialsLoaded={testimonialsLoaded} projectVisibilityItems={projectVisibilityItems} userAccessList={userAccessList} siteTexts={siteTexts} isSuperAdmin={isSuperAdmin} canEditContent={canEditCollection} canAddArtifacts={canAddArtifacts} onSaveWoman={saveWoman} onDeleteWoman={deleteWoman} onSaveImage={saveImage} onSaveDirectorProfile={saveDirectorProfile} onSaveHistoricalDirector={saveHistoricalDirector} onDeleteHistoricalDirector={deleteHistoricalDirector} onSaveMilestone={saveMilestone} onDeleteMilestone={deleteMilestone} onUpdateTestimonialStatus={updateTestimonialStatus} onDeleteTestimonial={deleteTestimonial} onFindUnusedImages={findUnusedImages} onDeleteUnusedImage={deleteUnusedImage} onSaveTimelinePresentation={saveTimelinePresentation} onSaveSiteTexts={saveSiteTexts} onReload={loadData} onSaveVideo={saveVideo} onUpdateVideo={updateVideo} onDeleteVideo={deleteVideo} onSaveProjectVisibilityItem={saveProjectVisibilityItem} onDeleteProjectVisibilityItem={deleteProjectVisibilityItem} onSaveUser={saveUserAccess} onDeleteUser={deleteUserAccess} onSeedInitialContent={seedInitialContent} />
+                  <AdminManager women={women} images={systemImages} videos={videos} rooms={rooms} directors={directors} milestones={milestones} testimonials={testimonials} testimonialsLoaded={testimonialsLoaded} projectVisibilityItems={projectVisibilityItems} userAccessList={userAccessList} isSuperAdmin={isSuperAdmin} canEditContent={canEditCollection} canAddArtifacts={canAddArtifacts} onSaveWoman={saveWoman} onDeleteWoman={deleteWoman} onSaveImage={saveImage} onSaveDirectorProfile={saveDirectorProfile} onSaveHistoricalDirector={saveHistoricalDirector} onDeleteHistoricalDirector={deleteHistoricalDirector} onSaveMilestone={saveMilestone} onDeleteMilestone={deleteMilestone} onUpdateTestimonialStatus={updateTestimonialStatus} onDeleteTestimonial={deleteTestimonial} onFindUnusedImages={findUnusedImages} onDeleteUnusedImage={deleteUnusedImage} onSaveTimelinePresentation={saveTimelinePresentation} onReload={loadData} onSaveVideo={saveVideo} onUpdateVideo={updateVideo} onDeleteVideo={deleteVideo} onSaveProjectVisibilityItem={saveProjectVisibilityItem} onDeleteProjectVisibilityItem={deleteProjectVisibilityItem} onSaveUser={saveUserAccess} onDeleteUser={deleteUserAccess} onSeedInitialContent={seedInitialContent} />
                 </>
               )}
             </section>
@@ -930,11 +917,11 @@ export default function App() {
         </main>
         <footer className="mt-12 border-t border-secondary/15 bg-surface-container py-8">
           <div className="mx-auto grid max-w-7xl gap-6 px-6 text-xs text-on-surface-variant md:grid-cols-3">
-            <div><b className="mb-2 flex items-center gap-2 uppercase tracking-widest text-[#775a19]"><ShieldCheck size={14} /> {siteTexts['footer.monument.title'] ?? 'Patrimônio tombado'}</b><p>{siteTexts['footer.monument.body'] ?? 'O prédio central do Instituto de Educação do Estado do Pará preserva a história da educação no estado.'}</p></div>
-            <div><b className="mb-2 block uppercase tracking-widest text-[#775a19]">{siteTexts['footer.education.title'] ?? 'Compromisso pedagógico'}</b><p>{siteTexts['footer.education.body'] ?? 'Tradição, memória e inovação na formação de gerações de educadores.'}</p></div>
-            <div><b className="mb-2 flex items-center gap-2 uppercase tracking-widest text-[#775a19]"><Award size={14} /> {siteTexts['footer.preservation.title'] ?? 'Preservação digital'}</b><p>{siteTexts['footer.preservation.body'] ?? 'Um museu virtual dedicado ao patrimônio do IEEP.'}</p></div>
+            <div><b className="mb-2 flex items-center gap-2 uppercase tracking-widest text-[#775a19]"><ShieldCheck size={14} /> {getSiteText('footer.monument.title')}</b><p>{getSiteText('footer.monument.body')}</p></div>
+            <div><b className="mb-2 block uppercase tracking-widest text-[#775a19]">{getSiteText('footer.education.title')}</b><p>{getSiteText('footer.education.body')}</p></div>
+            <div><b className="mb-2 flex items-center gap-2 uppercase tracking-widest text-[#775a19]"><Award size={14} /> {getSiteText('footer.preservation.title')}</b><p>{getSiteText('footer.preservation.body')}</p></div>
           </div>
-          <p className="mt-6 border-t border-secondary/10 pt-5 text-center text-[10px] text-outline">© {new Date().getFullYear()} {siteTexts['footer.copyright'] ?? 'Instituto de Educação do Estado do Pará — IEEP'}</p>
+          <p className="mt-6 border-t border-secondary/10 pt-5 text-center text-[10px] text-outline">© {new Date().getFullYear()} {getSiteText('footer.copyright')}</p>
         </footer>
         {/* ChatbotWidget desativado temporariamente. */}
       </div>
