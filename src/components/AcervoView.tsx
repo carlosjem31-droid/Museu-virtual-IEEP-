@@ -1012,7 +1012,7 @@ export default function AcervoView({ artifacts, onAddArtifact, onUpdateArtifact,
                 {/* Description of the registry */}
                 <div className="space-y-2.5 text-justify bg-surface-container-low p-4 rounded-xl border border-secondary/10 relative">
                   <div className="flex items-center justify-between gap-2 border-b border-secondary/10 pb-2">
-                    <h4 className="text-xs font-semibold text-primary uppercase tracking-wide flex items-center gap-1.5">
+                    <h4 className="text-sm font-semibold text-black uppercase tracking-wide flex items-center gap-1.5">
                       <BookOpen size={13} className="text-[#775a19]" /> Descrição Científica & Histórica
                     </h4>
                     
@@ -1052,7 +1052,7 @@ export default function AcervoView({ artifacts, onAddArtifact, onUpdateArtifact,
                     </button>
                   </div>
                   
-                  <p className="text-xs text-on-surface-variant leading-relaxed">
+                  <p className="text-sm text-black leading-relaxed">
                     {selectedArtifact.description}
                   </p>
 

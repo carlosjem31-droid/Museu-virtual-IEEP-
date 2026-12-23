@@ -147,15 +147,15 @@ export const VIRTUAL_ROOMS: VirtualRoom[] = [
   {
     id: 'vr-1',
     name: 'Salão de Atos',
-    category: 'Solene',
-    image: '',
+    category: 'espaço solene',
+    image: 'http://pub-61ac65cf37d740a2876a15d625b0936c.r2.dev/ieep-imagens/imagens-site/678b37ee-0aa3-4fdb-a8cc-d61de038129f.png',
     description: 'Agora visitando: Salão de Atos. Amplo pátio solene adornado com tetos talhados em madeiras históricas nobres e janelas em arco neoclássico que iluminam a tradição acadêmica.',
     hotspots: [
       { top: '30%', left: '45%', name: 'Auditório Nobre', yaw: 10, pitch: 12 },
       { top: '60%', left: '25%', name: 'Biblioteca Centenária', yaw: -140, pitch: -8 },
-      { top: '55%', left: '70%', name: 'Laboratório de Ciências', yaw: 85, pitch: -10 }
+      { top: '55%', left: '70%', name: 'Escadaria de Acesso ao 2º Pavimento', yaw: 85, pitch: -10 }
     ],
-    historicalImage: '',
+    historicalImage: 'pub-61ac65cf37d740a2876a15d625b0936c.r2.dev/ieep-imagens/imagens-site/b2f812b8-416b-4cb5-b63a-36a6a8f58923.png',
     historicalYear: 1926,
     historicalDetails: 'O Salão de Atos em 1926 era o centro pulsante da vida administrativa e social do IEEP. Alunos em trajes formais de linho branco e gravatas escuras transitavam pelas galerias, sob a luz de candeeiros e luminárias de filamento de carbono originárias da Belle Époque paraense.',
     iaPromptUsed: 'Historically reconstructed majestic assembly hall of the Instituto de Educação do Estado do Pará (IEEP) in Belém in 1926, classic high neoclassical windows, elegant Brazilian teachers and students in vintage 1920s uniforms, warm sepia photograph, museum archive style, photorealistic',
@@ -164,14 +164,14 @@ export const VIRTUAL_ROOMS: VirtualRoom[] = [
   {
     id: 'vr-2',
     name: 'Biblioteca Centenária',
-    category: 'Acervo Histórico',
-    image: '',
+    category: 'espaco de estudo',
+    image: 'https://pub-61ac65cf37d740a2876a15d625b0936c.r2.dev/ieep-imagens/imagens-site/b2f812b8-416b-4cb5-b63a-36a6a8f58923.png',
     description: 'Parteleiras de madeira de lei repletas de tomos raros e registros que guardam a história intelectual da Amazônia no início do século XX.',
     hotspots: [
       { top: '50%', left: '30%', name: 'Salão de Atos', yaw: -130, pitch: -5 },
       { top: '40%', left: '80%', name: 'Laboratório de Ciências', yaw: 50, pitch: 8 }
     ],
-    historicalImage: '',
+    historicalImage: 'https://pub-61ac65cf37d740a2876a15d625b0936c.r2.dev/ieep-imagens/imagens-site/b2f812b8-416b-4cb5-b63a-36a6a8f58923.png',
     historicalYear: 1926,
     historicalDetails: 'Há um século, as magníficas estantes de jacarandá e cedro-do-amazonas abrigavam as primeiras coleções de pedagogia social do Grão-Pará. Estudantes debruçavam-se silenciosos sobre carteiras de madeira maciça portando tinteiros e penas de metal para compor relatórios sob iluminação amarelada íntima.',
     iaPromptUsed: 'Historically reconstructed high-luxury school library in Belém do Pará in 1920s, tall dark Brazilian rosewood shelves filled with old books, leather-bound encyclopedias, students writing on wooden tables with inkwells, warm lighting, archive photo, photorealistic',
@@ -179,17 +179,17 @@ export const VIRTUAL_ROOMS: VirtualRoom[] = [
   },
   {
     id: 'vr-3',
-    name: 'Laboratório de Ciências',
-    category: 'Espaço Experimental',
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAfh-ti-ZXT7nmu9XS5Ew1OOepIIQ5jmqNumpkZDoixT9RqZ2fdR1B6B2Q2MwYjrCo-Y1_R2wDBXtcg0xsvS6q1qqFOYVJpSsPz152Pm-89NGBPJp2WkkO_LsK6bsVhJTC-psw617rKFn-8UhpCZjYR-ipy1GAsbAn8Dav0nAnVFaG5fkME_VMXBPnRdpdXHYWkgEKpxU0ullt38jsyVXn_TlLDPg0RgADBs5PwPxsmRazBKhBbIOLYgpUpohc5cT1w7EPgVmaFFTk',
-    description: 'Gabinete enriquecido com provetas antigas, balanças de precisão e microscópios de metal trazidos da Europa para as pioneiras aulas experimentais do Norte.',
+    name: 'Escadaria de Acesso ao 2º Pavimento',
+    category: 'Espaço Físico',
+    image: 'https://pub-61ac65cf37d740a2876a15d625b0936c.r2.dev/ieep-imagens/imagens-site/bfff0c43-f6bb-4bba-b800-f2c15501244e.png',
+    description: 'Este é o corredor da escada de acesso ao 2º andar do IEEP, um dos espaços que ainda preserva as características originais do prédio histórico, como o piso de madeira e as portas antigas.',
     hotspots: [
       { top: '48%', left: '20%', name: 'Salão de Atos', yaw: -110, pitch: -5 },
       { top: '52%', left: '75%', name: 'Biblioteca Centenária', yaw: 70, pitch: -6 }
     ],
     historicalImage: '',
     historicalYear: 1926,
-    historicalDetails: 'O Gabinete de Ciências do IEEP em 1926 contava com um aparato extraordinário importado da Alemanha e da França. Modelos botânicos em gesso, cubas de vidro com soluções hidropônicas de teste, e os inovadores microscópios ópticos de latão dourado maravilhavam a juventude estagiária.',
+    historicalDetails: 'Ao longo da parede ficam expostos os retratos dos antigos professores da instituição, formando uma galeria que preserva a memória de quem formou gerações de estudantes no IEEP.',
     iaPromptUsed: 'Historically reconstructed early 20th century science laboratory at the IEEP institute in Belém do Pará, vintage scientific glass retorts, antique brass microscopes, wooden lab tables, a teacher explaining botanical biological sketches, black and white tone, authentic 1920s archive photograph',
     historicalElements: ['Retortas e bicos de Bunsen históricos', 'Microscópios pesados de bronze', 'Pranchas manuais de desenhos biológicos da flora da Amazônia']
   },
@@ -202,7 +202,7 @@ export const VIRTUAL_ROOMS: VirtualRoom[] = [
     hotspots: [
       { top: '70%', left: '50%', name: 'Salão de Atos', yaw: -180, pitch: -15 }
     ],
-    historicalImage: '',
+    historicalImage: 'https://pub-61ac65cf37d740a2876a15d625b0936c.r2.dev/ieep-imagens/imagens-site/678b37ee-0aa3-4fdb-a8cc-d61de038129f.png',
     historicalYear: 1926,
     historicalDetails: 'Em 1926, este palco imponente ostentava as maiores celebrações intelectuais de Belém. Durante as formaturas, coros acadêmicos entoavam hinos em latim frente a jurados em casaca e vestes galantes, iluminados por imensos lustres de cristais suspensos pela estrutura neoclássica do teto.',
     iaPromptUsed: 'Historically reconstructed high-society graduation ceremony at the grand noble auditorium of the IEEP in Belém do Pará in 1926, majestic stage with rich crimson velvet curtains, brass chandeliers, rows of honored Brazilian students in formal vintage graduation gowns, photographic historical archive',

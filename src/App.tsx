@@ -3,7 +3,7 @@ import type { TursoSession } from './tursoClient';
 import { Award, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import { turso, VIDEO_BUCKET } from './database';
 import { CURRENT_DIRECTOR_DEFAULTS, INITIAL_ARTIFACTS, INITIAL_TESTIMONIALS, HISTORICAL_DIRECTORS, HISTORICAL_WOMEN, TIMELINE_MILESTONES, VIRTUAL_ROOMS, HistoricalWoman } from './data';
-import { Artifact, HistoricalDirector, Milestone, ProjectVisibilityItem, SiteImageSettings, Testimonial, UnusedImageFile, UnusedImageStorage, UserAccess, VideoEntry, ViewName, VirtualRoom } from './types';
+import { Artifact, HistoricalDirector, Milestone, ProjectVisibilityItem, SiteImageSettings, Testimonial, UnusedImageFile, UnusedImageStorage, UserAccess, VideoEntry, ViewName } from './types';
 import Sidebar from './components/Sidebar';
 import InicioView from './components/InicioView';
 import AcervoView from './components/AcervoView';
@@ -23,8 +23,6 @@ import { getEmbedUrl } from './utils';
 
 type WomanRow = { id: string; nome: string; atuacao: string; periodo: string; biografia: string; imagem: string };
 type MilestoneRow = { id: string; ano: string; titulo: string; etiqueta: string; descricao: string; imagem: string; citacao: string; legenda_imagem: string | null; ordem: number };
-type RoomRow = { id: string; nome: string; categoria: string; imagem: string; descricao: string; pontos_interativos: VirtualRoom['hotspots']; imagem_historica: string | null; ano_historico: number | null; detalhes_historicos: string | null; prompt_ia: string | null; elementos_historicos: string[] };
-
 const INITIAL_DIRECTOR: HistoricalDirector[] = HISTORICAL_DIRECTORS;
 
 function mapArtifact(row: { id: string; dados: Artifact }): Artifact {
@@ -40,16 +38,6 @@ function mapMilestone(row: MilestoneRow): Milestone {
   return {
     id: row.id, order: row.ordem, year: row.ano, title: row.titulo, tag: row.etiqueta,
     desc: row.descricao, img: row.imagem, quote: row.citacao, imageCaption: row.legenda_imagem || ''
-  };
-}
-
-function mapRoom(row: RoomRow): VirtualRoom {
-  return {
-    id: row.id, name: row.nome, category: row.categoria, image: row.imagem,
-    description: row.descricao, hotspots: row.pontos_interativos || [],
-    historicalImage: row.imagem_historica || undefined, historicalYear: row.ano_historico || undefined,
-    historicalDetails: row.detalhes_historicos || undefined, iaPromptUsed: row.prompt_ia || undefined,
-    historicalElements: row.elementos_historicos || []
   };
 }
 
@@ -97,7 +85,6 @@ export default function App() {
   const [testimonialsLoaded, setTestimonialsLoaded] = useState(false);
   const [women, setWomen] = useState<HistoricalWoman[]>(HISTORICAL_WOMEN);
   const [milestones, setMilestones] = useState<Milestone[]>(TIMELINE_MILESTONES);
-  const [rooms, setRooms] = useState<VirtualRoom[]>(VIRTUAL_ROOMS);
   const [directors, setDirectors] = useState<HistoricalDirector[]>(INITIAL_DIRECTOR);
   const [videos, setVideos] = useState<VideoEntry[]>([]);
   const [projectVisibilityItems, setProjectVisibilityItems] = useState<ProjectVisibilityItem[]>([]);
@@ -199,7 +186,6 @@ export default function App() {
       turso.from('depoimentos').select('id,autor,vinculo_com_ieep,relato,situacao,data_registro,criado_em'),
       turso.from('mulheres_ieepeanas').select('*'),
       turso.from('marcos_historicos').select('*').order('ordem'),
-      turso.from('salas_virtuais').select('*'),
       turso.from('diretores_historicos').select('*'),
       turso.from('videos_acervo').select('id,titulo,descricao,caminho_arquivo,criado_em').order('criado_em', { ascending: false }),
       turso.from('projeto_visibilidade').select('id,titulo,legenda,tipo_midia,url,imagem_url,data_acontecimento,ordem,ativo').order('ordem').order('data_acontecimento', { ascending: false }),
@@ -208,7 +194,7 @@ export default function App() {
     const errors = results.flatMap((result) => result.error ? [result.error.message] : []);
     if (errors.length) setDataError(`Falha ao carregar dados do Turso: ${errors.join(' | ')}`);
     else setDataError('');
-    const [artifactResult, testimonialResult, womanResult, milestoneResult, roomResult, directorResult, videoResult, visibilityResult, imageResult] = results;
+    const [artifactResult, testimonialResult, womanResult, milestoneResult, directorResult, videoResult, visibilityResult, imageResult] = results;
     if (!artifactResult.error) setArtifacts((artifactResult.data || []).map((row) => mapArtifact(row as { id: string; dados: Artifact })));
     if (!testimonialResult.error) {
       setTestimonials((testimonialResult.data || []).map((row) => ({
@@ -219,7 +205,6 @@ export default function App() {
     }
     if (!womanResult.error) setWomen((womanResult.data || []).map((row) => mapWoman(row as WomanRow)));
     if (!milestoneResult.error) setMilestones((milestoneResult.data || []).map((row) => mapMilestone(row as MilestoneRow)));
-    if (!roomResult.error) setRooms((roomResult.data || []).map((row) => mapRoom(row as RoomRow)));
     if (!directorResult.error) setDirectors((directorResult.data || []).map((row) => ({
       id: row.id, name: row.nome, period: row.periodo, bio: row.biografia, image: row.imagem
     })));
@@ -280,7 +265,6 @@ export default function App() {
       'depoimentos',
       'mulheres_ieepeanas',
       'marcos_historicos',
-      'salas_virtuais',
       'diretores_historicos',
       'videos_acervo',
       'projeto_visibilidade',
@@ -538,7 +522,6 @@ export default function App() {
       artifactRows,
       womanRows,
       milestoneRows,
-      roomRows,
       directorRows,
       visibilityRows,
       settingsRows,
@@ -547,7 +530,6 @@ export default function App() {
       readAllRows((from, to) => turso.from('artefatos_acervo').select('id,dados').order('id').range(from, to)),
       readAllRows((from, to) => turso.from('mulheres_ieepeanas').select('id,imagem').order('id').range(from, to)),
       readAllRows((from, to) => turso.from('marcos_historicos').select('id,imagem').order('id').range(from, to)),
-      readAllRows((from, to) => turso.from('salas_virtuais').select('id,imagem,imagem_historica,pontos_interativos,elementos_historicos').order('id').range(from, to)),
       readAllRows((from, to) => turso.from('diretores_historicos').select('id,imagem').order('id').range(from, to)),
       readAllRows((from, to) => turso.from('projeto_visibilidade').select('id,url,imagem_url').order('id').range(from, to)),
       readAllRows((from, to) => turso.from('configuracoes_site').select('chave,valor').eq('publico', true).order('chave').range(from, to)),
@@ -558,7 +540,6 @@ export default function App() {
       ...artifactRows.map((row) => row.dados),
       ...womanRows.map((row) => row.imagem),
       ...milestoneRows.map((row) => row.imagem),
-      ...roomRows,
       ...directorRows.map((row) => row.imagem),
       ...visibilityRows,
       ...settingsRows.map((row) => row.valor),
@@ -750,7 +731,6 @@ export default function App() {
     const seedMilestones = TIMELINE_MILESTONES
       .map((item, index) => ({ ...item, order: index }))
       .filter((item) => item.img);
-    const seedRooms = VIRTUAL_ROOMS.filter((item) => item.image);
     const seedDirectors = HISTORICAL_DIRECTORS.filter((item) => item.image);
     const directorSeedRows = seedDirectors
       .map((item, index) => ({
@@ -791,13 +771,6 @@ export default function App() {
         imagem: item.image
       })), { onConflict: 'id', ignoreDuplicates: true }),
       turso.from('marcos_historicos').upsert(milestoneSeedRows, { onConflict: 'id', ignoreDuplicates: true }),
-      turso.from('salas_virtuais').upsert(seedRooms.map((item) => ({
-        id: item.id, nome: item.name, categoria: item.category, imagem: item.image,
-        descricao: item.description, pontos_interativos: item.hotspots,
-        imagem_historica: item.historicalImage || null, ano_historico: item.historicalYear || null,
-        detalhes_historicos: item.historicalDetails || null, prompt_ia: item.iaPromptUsed || null,
-        elementos_historicos: item.historicalElements || []
-      })), { onConflict: 'id', ignoreDuplicates: true }),
       turso.from('diretores_historicos').upsert(directorSeedRows, { onConflict: 'id', ignoreDuplicates: true }),
       turso.from('configuracoes_site').upsert([
         { chave: 'diretor.atual.nome', valor: CURRENT_DIRECTOR_DEFAULTS.name, publico: true },
@@ -893,7 +866,7 @@ export default function App() {
           {view === 'historia' && <HistoriaView milestones={milestones} systemImages={systemImages} />}
           {view === 'mulheres' && <MulheresView women={women} bannerImage={systemImages['mulheres.banner']} />}
           {view === 'videos' && <VideosView videos={videos} getVideoUrl={(path) => getEmbedUrl(path).isEmbed ? path : turso?.storage.from(VIDEO_BUCKET).getPublicUrl(path).data.publicUrl || path} canManage={canEditCollection} onDelete={canEditCollection ? deleteVideo : undefined} />}
-          {view === 'visita' && <VisitaView rooms={rooms} systemImages={systemImages} />}
+          {view === 'visita' && <VisitaView rooms={VIRTUAL_ROOMS} systemImages={systemImages} />}
           {view === 'projeto' && (
             <ProjetoView
               systemImages={systemImages}
@@ -908,7 +881,7 @@ export default function App() {
                     <div className="flex items-center gap-2 text-sm text-primary"><ShieldCheck size={18} />Sessão administrativa · {session?.user.email}{isSuperAdmin && <span className="rounded-full bg-secondary/15 px-2 py-1 text-[10px] font-bold">SUPERADMIN</span>}</div>
                     <button type="button" onClick={() => void handleSignOut()} className="rounded-lg border border-secondary/25 px-3 py-2 text-xs font-semibold">Sair</button>
                   </div>
-                  <AdminManager women={women} images={systemImages} videos={videos} rooms={rooms} directors={directors} milestones={milestones} testimonials={testimonials} testimonialsLoaded={testimonialsLoaded} projectVisibilityItems={projectVisibilityItems} userAccessList={userAccessList} isSuperAdmin={isSuperAdmin} canEditContent={canEditCollection} canAddArtifacts={canAddArtifacts} onSaveWoman={saveWoman} onDeleteWoman={deleteWoman} onSaveImage={saveImage} onSaveDirectorProfile={saveDirectorProfile} onSaveHistoricalDirector={saveHistoricalDirector} onDeleteHistoricalDirector={deleteHistoricalDirector} onSaveMilestone={saveMilestone} onDeleteMilestone={deleteMilestone} onUpdateTestimonialStatus={updateTestimonialStatus} onDeleteTestimonial={deleteTestimonial} onFindUnusedImages={findUnusedImages} onDeleteUnusedImage={deleteUnusedImage} onSaveTimelinePresentation={saveTimelinePresentation} onReload={loadData} onSaveVideo={saveVideo} onUpdateVideo={updateVideo} onDeleteVideo={deleteVideo} onSaveProjectVisibilityItem={saveProjectVisibilityItem} onDeleteProjectVisibilityItem={deleteProjectVisibilityItem} onSaveUser={saveUserAccess} onDeleteUser={deleteUserAccess} onSeedInitialContent={seedInitialContent} />
+                  <AdminManager women={women} images={systemImages} videos={videos} rooms={VIRTUAL_ROOMS} directors={directors} milestones={milestones} testimonials={testimonials} testimonialsLoaded={testimonialsLoaded} projectVisibilityItems={projectVisibilityItems} userAccessList={userAccessList} isSuperAdmin={isSuperAdmin} canEditContent={canEditCollection} canAddArtifacts={canAddArtifacts} onSaveWoman={saveWoman} onDeleteWoman={deleteWoman} onSaveImage={saveImage} onSaveDirectorProfile={saveDirectorProfile} onSaveHistoricalDirector={saveHistoricalDirector} onDeleteHistoricalDirector={deleteHistoricalDirector} onSaveMilestone={saveMilestone} onDeleteMilestone={deleteMilestone} onUpdateTestimonialStatus={updateTestimonialStatus} onDeleteTestimonial={deleteTestimonial} onFindUnusedImages={findUnusedImages} onDeleteUnusedImage={deleteUnusedImage} onSaveTimelinePresentation={saveTimelinePresentation} onReload={loadData} onSaveVideo={saveVideo} onUpdateVideo={updateVideo} onDeleteVideo={deleteVideo} onSaveProjectVisibilityItem={saveProjectVisibilityItem} onDeleteProjectVisibilityItem={deleteProjectVisibilityItem} onSaveUser={saveUserAccess} onDeleteUser={deleteUserAccess} onSeedInitialContent={seedInitialContent} />
                 </>
               )}
             </section>

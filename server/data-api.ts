@@ -34,11 +34,6 @@ const tableDefinitions: Record<string, { columns: string[]; primaryKey: string[]
     booleanColumns: ['ativo']
   },
   registros_site: { columns: ['tipo_conteudo', 'id_registro', 'ordem', 'dados', 'atualizado_em'], primaryKey: ['tipo_conteudo', 'id_registro'], jsonColumns: ['dados'] },
-  salas_virtuais: {
-    columns: ['id', 'nome', 'categoria', 'imagem', 'descricao', 'pontos_interativos', 'imagem_historica', 'ano_historico', 'detalhes_historicos', 'prompt_ia', 'elementos_historicos'],
-    primaryKey: ['id'],
-    jsonColumns: ['pontos_interativos', 'elementos_historicos']
-  },
   site_content_revision: { columns: ['id', 'updated_at'], primaryKey: ['id'], booleanColumns: ['id'] },
   videos_acervo: { columns: ['id', 'titulo', 'descricao', 'caminho_arquivo', 'criado_em'], primaryKey: ['id'] }
 };
@@ -48,7 +43,6 @@ const publicReadTables = new Set([
   'depoimentos',
   'mulheres_ieepeanas',
   'marcos_historicos',
-  'salas_virtuais',
   'diretores_historicos',
   'videos_acervo',
   'projeto_visibilidade',
@@ -131,7 +125,7 @@ async function authorize(user: AuthUser | null, operation: string, table: string
   }
   if (table === 'videos_acervo' && operation === 'insert' && (editCollection || addArtifacts)) return null;
   if (table === 'depoimentos') return 'Somente a superadministradora pode moderar depoimentos.';
-  if (['mulheres_ieepeanas', 'marcos_historicos', 'salas_virtuais', 'diretores_historicos', 'videos_acervo'].includes(table) && editCollection) {
+  if (['mulheres_ieepeanas', 'marcos_historicos', 'diretores_historicos', 'videos_acervo'].includes(table) && editCollection) {
     return null;
   }
   return 'Sua conta não tem permissão para esta alteração.';
